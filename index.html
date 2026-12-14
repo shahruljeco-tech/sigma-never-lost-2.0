@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIGMA • NEVER LOST — Family Trip Oversea 2027 Edition</title>
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for interactive Pie and Bar charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        crimson: {
+                            DEFAULT: '#DD433E',
+                            dark: '#B03030',
+                            deep: '#502020',
+                        },
+                        charcoal: '#191717',
+                        sticky: '#FFFDF8',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            color: #191717;
+            background: linear-gradient(155deg, #DD433E 0%, #B03030 38%, #502020 82%, #191717 100%);
+            min-height: 100vh;
+        }
+
+        /* Tactile Sticky Note Paper Effect */
+        .sticky-paper {
+            background-color: #FFFDF8;
+            box-shadow:
+                0 20px 45px -12px rgba(25, 23, 23, 0.55),
+                0 6px 16px -4px rgba(25, 23, 23, 0.25),
+                inset 0 0 0 1px rgba(221, 67, 62, 0.12);
+        }
+
+        /* Radio Card Selection Styling */
+        .option-radio:checked + .option-card {
+            border-color: #DD433E;
+            background-color: #FEF2F2;
+            box-shadow: 0 0 0 2px rgba(221, 67, 62, 0.25);
+        }
+        .option-radio:checked + .option-card .radio-indicator {
+            border-color: #DD433E;
+            background-color: #DD433E;
+        }
+        .option-radio:checked + .option-card .radio-dot {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Confirmation Stamp Effect */
+        .stamp-badge {
+            border: 3px double #DD433E;
+            color: #DD433E;
+            transform: rotate(-4deg);
+            letter-spacing: 0.14em;
+        }
+
+        /* Print Styles for Boss Presentation PDF Export */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #191717 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #view-voting {
+                display: none !important;
+            }
+            #view-dashboard {
+                display: block !important;
+            }
+            .print-card {
+                box-shadow: none !important;
+                border: 1px solid #e5e7eb !important;
+                break-inside: avoid;
+            }
+            .print-header-dark {
+                background: #502020 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-crimson selection:text-white">
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 min-h-screen flex flex-col justify-center">
+
+        <!-- ========================================================= -->
+        <!-- VIEW 1: PARTICIPANT VOTING PAPER (STICKY-NOTE STYLE)      -->
+        <!-- ========================================================= -->
+        <section id="view-voting" class="flex flex-col items-center justify-center w-full">
+            <div class="w-full max-w-xl sticky-paper rounded-2xl overflow-hidden transition-all">
+                <!-- Crimson Top Strip -->
+                <div class="h-2.5 bg-gradient-to-r from-[#DD433E] via-[#B03030] to-[#502020]"></div>
+
+                <!-- Voting Form View -->
+                <div id="voting-form-container" class="p-6 sm:p-8">
+                    <!-- Slip Header -->
+                    <div class="flex items-start justify-between gap-4 border-b-2 border-[#DD433E]/20 pb-4 mb-6">
+                        <div>
+                            <span class="inline-block text-[11px] font-bold uppercase tracking-widest text-[#DD433E] bg-[#DD433E]/10 px-2.5 py-1 rounded-full mb-2">
+                                SIGMA • NEVER LOST 2.0
+                            </span>
+                            <h1 class="text-2xl sm:text-3xl font-extrabold text-[#191717] leading-tight">
+                                Family Trip 2027
+                            </h1>
+                            <p class="text-xs sm:text-sm text-stone-500 font-medium mt-0.5">
+                                Oversea 2027 Edition — Official Voting Paper
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Form -->
+                    <form id="vote-form" class="space-y-6" novalidate>
+                        <!-- Participant Info Grid -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label for="voter-name" class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+                                    Participant Name <span class="text-[#DD433E]">*</span>
+                                </label>
+                                <input id="voter-name" type="text" required placeholder="e.g. Aiman Hakimi"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-sm text-[#191717] focus:outline-none focus:ring-2 focus:ring-[#DD433E]/40 focus:border-[#DD433E] transition">
+                            </div>
+                            <div>
+                                <label for="voter-dept" class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+                                    Department / Team
+                                </label>
+                                <input id="voter-dept" type="text" placeholder="e.g. Engineering"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-sm text-[#191717] focus:outline-none focus:ring-2 focus:ring-[#DD433E]/40 focus:border-[#DD433E] transition">
+                            </div>
+                        </div>
+
+                        <!-- PAX Breakdown (Adult, Child, Infant) -->
+                        <div class="p-3.5 sm:p-4 rounded-xl border border-stone-200/90 bg-stone-100/70">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <label class="text-xs font-bold uppercase tracking-wider text-stone-700">
+                                    Number of Pax Joining <span class="text-[#DD433E]">*</span>
+                                </label>
+                                <span id="live-total-pax-badge"
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#DD433E]/15 text-[#DD433E]">
+                                    Total: 1 Pax
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2.5">
+                                <!-- Adult -->
+                                <div class="bg-white p-2.5 rounded-xl border border-stone-200 text-center">
+                                    <label for="pax-adult" class="block text-[11px] font-extrabold text-[#191717]">Adult</label>
+                                    <span class="block text-[10px] text-stone-400 mb-1.5">12+ yrs</span>
+                                    <div class="flex items-center justify-between gap-1">
+                                        <button type="button" onclick="adjustPax('adult', -1)" aria-label="Decrease adults"
+                                            class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-[#DD433E]/15 text-stone-700 hover:text-[#DD433E] font-bold text-sm transition shrink-0">
+                                            −
+                                        </button>
+                                        <input id="pax-adult" type="number" min="0" max="99" value="1" oninput="updateTotalPaxDisplay()"
+                                            class="w-full min-w-0 text-center text-sm font-extrabold text-[#191717] bg-transparent focus:outline-none">
+                                        <button type="button" onclick="adjustPax('adult', 1)" aria-label="Increase adults"
+                                            class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-[#DD433E]/15 text-stone-700 hover:text-[#DD433E] font-bold text-sm transition shrink-0">
+                                            +
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Child -->
+                                <div class="bg-white p-2.5 rounded-xl border border-stone-200 text-center">
+                                    <label for="pax-child" class="block text-[11px] font-extrabold text-[#191717]">Child</label>
+                                    <span class="block text-[10px] text-stone-400 mb-1.5">2–11 yrs</span>
+                                    <div class="flex items-center justify-between gap-1">
+                                        <button type="button" onclick="adjustPax('child', -1)" aria-label="Decrease children"
+                                            class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-[#DD433E]/15 text-stone-700 hover:text-[#DD433E] font-bold text-sm transition shrink-0">
+                                            −
+                                        </button>
+                                        <input id="pax-child" type="number" min="0" max="99" value="0" oninput="updateTotalPaxDisplay()"
+                                            class="w-full min-w-0 text-center text-sm font-extrabold text-[#191717] bg-transparent focus:outline-none">
+                                        <button type="button" onclick="adjustPax('child', 1)" aria-label="Increase children"
+                                            class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-[#DD433E]/15 text-stone-700 hover:text-[#DD433E] font-bold text-sm transition shrink-0">
+                                            +
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Infant -->
+                                <div class="bg-white p-2.5 rounded-xl border border-stone-200 text-center">
+                                    <label for="pax-infant" class="block text-[11px] font-extrabold text-[#191717]">Infant</label>
+                                    <span class="block text-[10px] text-stone-400 mb-1.5">Under 2 yrs</span>
+                                    <div class="flex items-center justify-between gap-1">
+                                        <button type="button" onclick="adjustPax('infant', -1)" aria-label="Decrease infants"
+                                            class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-[#DD433E]/15 text-stone-700 hover:text-[#DD433E] font-bold text-sm transition shrink-0">
+                                            −
+                                        </button>
+                                        <input id="pax-infant" type="number" min="0" max="99" value="0" oninput="updateTotalPaxDisplay()"
+                                            class="w-full min-w-0 text-center text-sm font-extrabold text-[#191717] bg-transparent focus:outline-none">
+                                        <button type="button" onclick="adjustPax('infant', 1)" aria-label="Increase infants"
+                                            class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-[#DD433E]/15 text-stone-700 hover:text-[#DD433E] font-bold text-sm transition shrink-0">
+                                            +
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section 1: Country Destination -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2.5">
+                                <label class="text-xs font-extrabold uppercase tracking-wider text-[#DD433E]">
+                                    1. Select 1 Country Destination <span class="text-[#DD433E]">*</span>
+                                </label>
+                                <span class="text-[11px] text-stone-400 font-medium">Pick your #1 choice</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <!-- Vietnam -->
+                                <label class="cursor-pointer block">
+                                    <input type="radio" name="destination" value="Vietnam — Sa Pa" class="sr-only option-radio" required>
+                                    <div class="option-card h-full p-3.5 rounded-xl border-2 border-stone-200 bg-white hover:border-[#DD433E]/50 transition-all flex items-start gap-3">
+                                        <span class="text-2xl leading-none mt-0.5" aria-hidden="true">🇻🇳</span>
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="font-extrabold text-sm text-[#191717]">VIETNAM</span>
+                                                <span class="radio-indicator w-4 h-4 rounded-full border-2 border-stone-300 flex items-center justify-center shrink-0 transition">
+                                                    <span class="radio-dot w-1.5 h-1.5 rounded-full bg-white opacity-0 scale-50 transition"></span>
+                                                </span>
+                                            </div>
+                                            <p class="text-xs font-bold text-[#B03030]">Sa Pa</p>
+                                            <p class="text-[11px] text-stone-500 leading-snug mt-1">Highland landscapes, rice terraces & traditional villages</p>
+                                        </div>
+                                    </div>
+                                </label>
+
+                                <!-- China -->
+                                <label class="cursor-pointer block">
+                                    <input type="radio" name="destination" value="China — Chengdu" class="sr-only option-radio" required>
+                                    <div class="option-card h-full p-3.5 rounded-xl border-2 border-stone-200 bg-white hover:border-[#DD433E]/50 transition-all flex items-start gap-3">
+                                        <span class="text-2xl leading-none mt-0.5" aria-hidden="true">🇨🇳</span>
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="font-extrabold text-sm text-[#191717]">CHINA</span>
+                                                <span class="radio-indicator w-4 h-4 rounded-full border-2 border-stone-300 flex items-center justify-center shrink-0 transition">
+                                                    <span class="radio-dot w-1.5 h-1.5 rounded-full bg-white opacity-0 scale-50 transition"></span>
+                                                </span>
+                                            </div>
+                                            <p class="text-xs font-bold text-[#B03030]">Chengdu</p>
+                                            <p class="text-[11px] text-stone-500 leading-snug mt-1">Millennia of heritage, pandas & iconic city culture</p>
+                                        </div>
+                                    </div>
+                                </label>
+
+                                <!-- South Korea -->
+                                <label class="cursor-pointer block">
+                                    <input type="radio" name="destination" value="South Korea — Seoul" class="sr-only option-radio" required>
+                                    <div class="option-card h-full p-3.5 rounded-xl border-2 border-stone-200 bg-white hover:border-[#DD433E]/50 transition-all flex items-start gap-3">
+                                        <span class="text-2xl leading-none mt-0.5" aria-hidden="true">🇰🇷</span>
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="font-extrabold text-sm text-[#191717]">SOUTH KOREA</span>
+                                                <span class="radio-indicator w-4 h-4 rounded-full border-2 border-stone-300 flex items-center justify-center shrink-0 transition">
+                                                    <span class="radio-dot w-1.5 h-1.5 rounded-full bg-white opacity-0 scale-50 transition"></span>
+                                                </span>
+                                            </div>
+                                            <p class="text-xs font-bold text-[#B03030]">Seoul</p>
+                                            <p class="text-[11px] text-stone-500 leading-snug mt-1">Traditional Hanok villages & vibrant modern city</p>
+                                        </div>
+                                    </div>
+                                </label>
+
+                                <!-- India -->
+                                <label class="cursor-pointer block">
+                                    <input type="radio" name="destination" value="India — Kashmir" class="sr-only option-radio" required>
+                                    <div class="option-card h-full p-3.5 rounded-xl border-2 border-stone-200 bg-white hover:border-[#DD433E]/50 transition-all flex items-start gap-3">
+                                        <span class="text-2xl leading-none mt-0.5" aria-hidden="true">🇮🇳</span>
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="font-extrabold text-sm text-[#191717]">INDIA</span>
+                                                <span class="radio-indicator w-4 h-4 rounded-full border-2 border-stone-300 flex items-center justify-center shrink-0 transition">
+                                                    <span class="radio-dot w-1.5 h-1.5 rounded-full bg-white opacity-0 scale-50 transition"></span>
+                                                </span>
+                                            </div>
+                                            <p class="text-xs font-bold text-[#B03030]">Kashmir</p>
+                                            <p class="text-[11px] text-stone-500 leading-snug mt-1">Royal dynasties, valleys & Himalayan scenery</p>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Section 2: Travel Date -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2.5">
+                                <label class="text-xs font-extrabold uppercase tracking-wider text-[#DD433E]">
+                                    2. Select 1 Preferred Travel Date <span class="text-[#DD433E]">*</span>
+                                </label>
+                                <span class="text-[11px] text-stone-400 font-medium">4 Days / 3 Nights</span>
+                            </div>
+                            <div class="space-y-2.5">
+                                <label class="cursor-pointer block">
+                                    <input type="radio" name="travelDate" value="5 June 2027 – 8 June 2027" class="sr-only option-radio" required>
+                                    <div class="option-card px-4 py-3 rounded-xl border-2 border-stone-200 bg-white hover:border-[#DD433E]/50 transition-all flex items-center justify-between">
+                                        <div class="flex items-center gap-3">
+                                            <span class="radio-indicator w-4 h-4 rounded-full border-2 border-stone-300 flex items-center justify-center shrink-0 transition">
+                                                <span class="radio-dot w-1.5 h-1.5 rounded-full bg-white opacity-0 scale-50 transition"></span>
+                                            </span>
+                                            <span class="text-sm font-bold text-[#191717]">5 June 2027 – 8 June 2027</span>
+                                        </div>
+                                        <span class="text-[11px] font-medium text-stone-500 hidden sm:inline">Sat – Tue</span>
+                                    </div>
+                                </label>
+
+                                <label class="cursor-pointer block">
+                                    <input type="radio" name="travelDate" value="16 September 2027 – 19 September 2027" class="sr-only option-radio" required>
+                                    <div class="option-card px-4 py-3 rounded-xl border-2 border-stone-200 bg-white hover:border-[#DD433E]/50 transition-all flex items-center justify-between">
+                                        <div class="flex items-center gap-3">
+                                            <span class="radio-indicator w-4 h-4 rounded-full border-2 border-stone-300 flex items-center justify-center shrink-0 transition">
+                                                <span class="radio-dot w-1.5 h-1.5 rounded-full bg-white opacity-0 scale-50 transition"></span>
+                                            </span>
+                                            <span class="text-sm font-bold text-[#191717]">16 September 2027 – 19 September 2027</span>
+                                        </div>
+                                        <span class="text-[11px] font-medium text-stone-500 hidden sm:inline">Thu – Sun</span>
+                                    </div>
+                                </label>
+
+                                <label class="cursor-pointer block">
+                                    <input type="radio" name="travelDate" value="28 October 2027 – 31 October 2027" class="sr-only option-radio" required>
+                                    <div class="option-card px-4 py-3 rounded-xl border-2 border-stone-200 bg-white hover:border-[#DD433E]/50 transition-all flex items-center justify-between">
+                                        <div class="flex items-center gap-3">
+                                            <span class="radio-indicator w-4 h-4 rounded-full border-2 border-stone-300 flex items-center justify-center shrink-0 transition">
+                                                <span class="radio-dot w-1.5 h-1.5 rounded-full bg-white opacity-0 scale-50 transition"></span>
+                                            </span>
+                                            <span class="text-sm font-bold text-[#191717]">28 October 2027 – 31 October 2027</span>
+                                        </div>
+                                        <span class="text-[11px] font-medium text-stone-500 hidden sm:inline">Thu – Sun</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Optional Remark -->
+                        <div>
+                            <label for="voter-remark" class="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+                                Short Remark / Note <span class="font-normal text-stone-400 normal-case">(Optional)</span>
+                            </label>
+                            <input id="voter-remark" type="text" maxlength="160" placeholder="e.g. Prefer halal-friendly meals or kid-friendly pace"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-sm text-[#191717] focus:outline-none focus:ring-2 focus:ring-[#DD433E]/40 focus:border-[#DD433E] transition">
+                        </div>
+
+                        <!-- Inline Validation Error -->
+                        <div id="form-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700"></div>
+
+                        <!-- Submit Button -->
+                        <button id="submit-vote-btn" type="submit"
+                            class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#DD433E] to-[#B03030] hover:from-[#c93530] hover:to-[#962626] text-white font-bold text-sm sm:text-base shadow-lg shadow-[#DD433E]/30 active:scale-[0.99] transition-all flex items-center justify-center gap-2">
+                            <span>🗳️ Cast My Vote</span>
+                        </button>
+                    </form>
+
+                    <!-- Slip Footer with Secret 5-Click Trigger on Pill Badge -->
+                    <div class="mt-6 pt-4 border-t border-dashed border-stone-300 flex items-center justify-between text-[11px] text-stone-500">
+                        <span id="secret-badge-form" onclick="handleSecretBadgeClick()"
+                            class="inline-flex items-center px-3 py-1 rounded-full bg-stone-200/80 text-stone-700 font-semibold select-none cursor-default">
+                            Presented by Sigmarian
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <span>Sigma Rectrix Systems (M) Sdn Bhd</span>
+                            <button id="return-boss-btn-form" type="button" onclick="switchTab('dashboard')"
+                                class="hidden px-2.5 py-1 rounded-lg bg-[#191717] text-white text-[10px] font-bold hover:bg-stone-800 transition">
+                                Boss View
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Confirmation Stamp View (No tallies or dashboard links shown to participants!) -->
+                <div id="voting-success-container" class="hidden p-8 sm:p-10 text-center">
+                    <div class="inline-block stamp-badge px-5 py-2 rounded-lg font-black text-lg sm:text-xl uppercase mb-5">
+                        ✓ BALLOT RECORDED
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-[#191717] mb-2">
+                        Thank You for Voting!
+                    </h2>
+                    <p id="confirmation-summary" class="text-sm text-stone-600 max-w-md mx-auto mb-4 leading-relaxed">
+                        Your vote for the SIGMA Family Trip Oversea 2027 Edition has been saved.
+                    </p>
+                    <p class="text-xs font-medium text-stone-400 max-w-sm mx-auto mb-7">
+                        Official results will be unveiled soon — stay tuned for the surprise!
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                        <button type="button" onclick="resetVotingForm()"
+                            class="w-full sm:w-auto px-6 py-3 rounded-xl border-2 border-stone-300 hover:border-[#DD433E] text-stone-700 hover:text-[#DD433E] font-semibold text-sm transition">
+                            📝 Submit Another Response
+                        </button>
+                        <button id="return-boss-btn-success" type="button" onclick="switchTab('dashboard')"
+                            class="hidden w-full sm:w-auto px-6 py-3 rounded-xl bg-[#191717] hover:bg-stone-800 text-white font-semibold text-sm shadow transition">
+                            📊 Return to Boss Dashboard
+                        </button>
+                    </div>
+
+                    <div class="mt-8 pt-4 border-t border-dashed border-stone-300 flex items-center justify-between text-[11px] text-stone-500">
+                        <span id="secret-badge-success" onclick="handleSecretBadgeClick()"
+                            class="inline-flex items-center px-3 py-1 rounded-full bg-stone-200/80 text-stone-700 font-semibold select-none cursor-default">
+                            Presented by Sigmarian
+                        </span>
+                        <span>SIGMA • NEVER LOST 2027</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 2: SECRET BOSS RESULTS DASHBOARD                     -->
+        <!-- ========================================================= -->
+        <section id="view-dashboard" class="hidden space-y-6 w-full">
+            <!-- Executive Presentation Header -->
+            <div class="print-header-dark bg-[#191717]/90 backdrop-blur-md border border-white/15 rounded-2xl p-5 sm:p-6 text-white shadow-xl">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="inline-block text-[11px] font-bold uppercase tracking-widest text-[#DD433E] bg-[#DD433E]/15 border border-[#DD433E]/30 px-2.5 py-0.5 rounded-full">
+                                Executive Presentation Summary
+                            </span>
+                            <span id="sync-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Connecting...
+                            </span>
+                        </div>
+                        <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight">
+                            Family Trip Oversea 2027 — Election Results Summary
+                        </h1>
+                        <p class="text-xs sm:text-sm text-white/70 mt-1">
+                            Live real-time tally across all Sigmarian participants • Presented by Sigmarian
+                        </p>
+                    </div>
+
+                    <!-- Link Sharing & Mode Controls -->
+                    <div class="no-print flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="copyShareLink('participant')"
+                            class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-xs font-semibold border border-emerald-400/30 transition flex items-center gap-1.5">
+                            🔗 Copy Participant Link
+                        </button>
+                        <button type="button" onclick="copyShareLink('boss')"
+                            class="px-3.5 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 text-xs font-semibold border border-purple-400/30 transition flex items-center gap-1.5">
+                            🔑 Copy Secret Boss Link
+                        </button>
+                        <button type="button" onclick="switchTab('voting')"
+                            class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition flex items-center gap-1.5">
+                            📝 Switch to Voting Slip
+                        </button>
+                        <button type="button" onclick="lockDashboard()"
+                            class="px-3.5 py-2 rounded-xl bg-stone-700 hover:bg-stone-600 text-white text-xs font-semibold border border-white/15 transition flex items-center gap-1.5">
+                            🔒 Lock & Hide Dashboard
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Secondary Organizer Data Tools Bar -->
+                <div class="no-print mt-4 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[11px] text-white/55">
+                        Tip: Share the <strong>Participant Link</strong> with staff so the results remain a surprise until presentation day.
+                    </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="exportCSV()"
+                            class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition flex items-center gap-1.5">
+                            ⬇️ Export CSV
+                        </button>
+                        <button type="button" onclick="window.print()"
+                            class="px-3 py-1.5 rounded-lg bg-[#DD433E] hover:bg-[#c53732] text-white text-xs font-semibold shadow transition flex items-center gap-1.5">
+                            🖨️ Print / Save PDF
+                        </button>
+                        <button type="button" onclick="loadSampleData()"
+                            class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs font-semibold border border-amber-400/30 transition">
+                            ✨ Load Sample Data
+                        </button>
+                        <button type="button" onclick="openConfirmModal('clearAll')"
+                            class="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/35 text-red-200 text-xs font-semibold border border-red-400/30 transition">
+                            🗑️ Clear All Votes
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty State Banner (shown when 0 votes) -->
+            <div id="dashboard-empty-state" class="hidden bg-[#FFFDF8] rounded-2xl p-10 text-center shadow-xl border border-stone-200">
+                <div class="w-16 h-16 rounded-2xl bg-[#DD433E]/10 text-[#DD433E] flex items-center justify-center text-3xl mx-auto mb-4">
+                    🗳️
+                </div>
+                <h2 class="text-xl font-extrabold text-[#191717] mb-2">No Ballots Cast Yet</h2>
+                <p class="text-sm text-stone-500 max-w-md mx-auto mb-6">
+                    Share the Voting Paper tab with your team to start collecting live responses, or load sample data to preview the charts for your boss.
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button type="button" onclick="switchTab('voting')"
+                        class="px-5 py-2.5 rounded-xl bg-[#DD433E] hover:bg-[#B03030] text-white text-sm font-semibold shadow transition">
+                        📝 Go to Voting Paper
+                    </button>
+                    <button type="button" onclick="loadSampleData()"
+                        class="px-5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-[#191717] text-sm font-semibold border border-stone-300 transition">
+                        ✨ Load Sample Data
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard Content (KPIs, Charts, Tables) -->
+            <div id="dashboard-content" class="space-y-6">
+                <!-- 4 KPI Stat Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="print-card bg-[#FFFDF8] rounded-2xl p-5 shadow-lg border-t-4 border-[#DD433E]">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Total Ballots Cast</p>
+                        <p id="kpi-total-votes" class="text-3xl font-black text-[#191717] mt-1">0</p>
+                        <p class="text-xs text-stone-400 mt-1">Verified participant votes</p>
+                    </div>
+
+                    <div class="print-card bg-[#FFFDF8] rounded-2xl p-5 shadow-lg border-t-4 border-[#0D9488]">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Leading Destination</p>
+                        <p id="kpi-leading-dest" class="text-lg sm:text-xl font-extrabold text-[#191717] mt-1 truncate">—</p>
+                        <p id="kpi-leading-dest-sub" class="text-xs font-semibold text-[#0D9488] mt-1">0 votes (0%)</p>
+                    </div>
+
+                    <div class="print-card bg-[#FFFDF8] rounded-2xl p-5 shadow-lg border-t-4 border-[#D97706]">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Leading Travel Date</p>
+                        <p id="kpi-leading-date" class="text-base sm:text-lg font-extrabold text-[#191717] mt-1 truncate">—</p>
+                        <p id="kpi-leading-date-sub" class="text-xs font-semibold text-[#D97706] mt-1">0 votes (0%)</p>
+                    </div>
+
+                    <div class="print-card bg-[#FFFDF8] rounded-2xl p-5 shadow-lg border-t-4 border-[#4F46E5]">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Total Estimated Pax</p>
+                        <p id="kpi-total-pax" class="text-3xl font-black text-[#191717] mt-1">0</p>
+                        <p id="kpi-total-pax-sub" class="text-xs font-semibold text-[#4F46E5] mt-1">0 Adult • 0 Child • 0 Infant</p>
+                    </div>
+                </div>
+
+                <!-- Interactive Charts Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Destination Pie Chart -->
+                    <div class="print-card bg-[#FFFDF8] rounded-2xl p-5 sm:p-6 shadow-lg">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h2 class="text-base sm:text-lg font-extrabold text-[#191717]">Destination Votes Share</h2>
+                                <p class="text-xs text-stone-500">Percentage and vote count by country</p>
+                            </div>
+                            <span class="text-xs font-bold text-[#DD433E] bg-[#DD433E]/10 px-2.5 py-1 rounded-full">Pie Chart</span>
+                        </div>
+                        <div class="relative h-64 sm:h-72 w-full">
+                            <canvas id="destinationPieChart"></canvas>
+                        </div>
+                        <!-- Custom Summary Legend Pills -->
+                        <div id="pie-summary-pills" class="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-stone-200 text-xs"></div>
+                    </div>
+
+                    <!-- Travel Dates Bar Chart -->
+                    <div class="print-card bg-[#FFFDF8] rounded-2xl p-5 sm:p-6 shadow-lg">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h2 class="text-base sm:text-lg font-extrabold text-[#191717]">Preferred Travel Dates</h2>
+                                <p class="text-xs text-stone-500">Comparison across the three 2027 windows</p>
+                            </div>
+                            <span class="text-xs font-bold text-[#B03030] bg-[#B03030]/10 px-2.5 py-1 rounded-full">Bar Chart</span>
+                        </div>
+                        <div class="relative h-64 sm:h-72 w-full">
+                            <canvas id="dateBarChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Destination × Date Breakdown Table -->
+                <div class="print-card bg-[#FFFDF8] rounded-2xl p-5 sm:p-6 shadow-lg">
+                    <div class="mb-4">
+                        <h2 class="text-base sm:text-lg font-extrabold text-[#191717]">Destination × Travel Date Breakdown</h2>
+                        <p class="text-xs text-stone-500">Cross-tabulation of country preferences against each 2027 travel window</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="border-b-2 border-[#DD433E]/30 text-stone-600 uppercase text-[11px] tracking-wider">
+                                    <th class="py-3 px-3 font-bold">Destination</th>
+                                    <th class="py-3 px-3 font-bold text-center">5–8 June 2027</th>
+                                    <th class="py-3 px-3 font-bold text-center">16–19 Sept 2027</th>
+                                    <th class="py-3 px-3 font-bold text-center">28–31 Oct 2027</th>
+                                    <th class="py-3 px-3 font-bold text-right">Total Votes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="matrix-table-body" class="divide-y divide-stone-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Voter Submissions Table -->
+                <div class="print-card bg-[#FFFDF8] rounded-2xl p-5 sm:p-6 shadow-lg">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-extrabold text-[#191717]">Voter Submissions</h2>
+                            <p class="text-xs text-stone-500">Individual ballots recorded in real time</p>
+                        </div>
+                        <!-- Anonymous Mode Toggle -->
+                        <label class="no-print inline-flex items-center gap-2.5 cursor-pointer select-none bg-stone-100 px-3.5 py-2 rounded-xl border border-stone-200">
+                            <input id="anonymous-toggle" type="checkbox" onchange="renderDashboard()"
+                                class="w-4 h-4 accent-[#DD433E] rounded cursor-pointer">
+                            <span class="text-xs font-semibold text-stone-700">Hide Names (Anonymous Presentation)</span>
+                        </label>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="border-b-2 border-[#DD433E]/30 text-stone-600 uppercase text-[11px] tracking-wider">
+                                    <th class="py-3 px-3 font-bold">Name</th>
+                                    <th class="py-3 px-3 font-bold">Department</th>
+                                    <th class="py-3 px-3 font-bold text-center">Pax</th>
+                                    <th class="py-3 px-3 font-bold">Destination</th>
+                                    <th class="py-3 px-3 font-bold">Preferred Date</th>
+                                    <th class="py-3 px-3 font-bold">Remark</th>
+                                    <th class="py-3 px-3 font-bold">Timestamp</th>
+                                    <th class="no-print py-3 px-3 font-bold text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="submissions-table-body" class="divide-y divide-stone-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Secret Organizer PIN Modal (Dark-Crimson Theme) -->
+    <div id="pin-modal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl border border-[#DD433E]/40 bg-gradient-to-b from-[#2A1414] to-[#191717] text-white">
+            <div class="h-1.5 bg-gradient-to-r from-[#DD433E] via-[#B03030] to-[#DD433E]"></div>
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-[#DD433E] bg-[#DD433E]/15 px-2.5 py-0.5 rounded-full border border-[#DD433E]/30">
+                        Organizer Access
+                    </span>
+                    <button type="button" onclick="closePinModal()" class="text-white/50 hover:text-white text-sm font-bold px-2 py-0.5 rounded-lg">
+                        ✕
+                    </button>
+                </div>
+                <h3 class="text-lg font-extrabold text-white mb-1">Enter Organizer PIN</h3>
+                <p class="text-xs text-white/65 mb-4">
+                    Unlock the live Boss Results Dashboard for the SIGMA Family Trip 2027 election.
+                </p>
+
+                <form id="pin-form" class="space-y-4">
+                    <div>
+                        <input id="pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="••••" autocomplete="off"
+                            class="w-full px-4 py-3 rounded-xl bg-black/40 border border-white/15 text-center text-xl font-extrabold tracking-[0.35em] text-white placeholder:text-white/25 focus:outline-none focus:border-[#DD433E] focus:ring-2 focus:ring-[#DD433E]/40 transition">
+                        <p id="pin-error" class="hidden text-xs font-semibold text-[#DD433E] mt-2 text-center">
+                            Incorrect PIN. Please try again.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <button type="button" onclick="closePinModal()"
+                            class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white/80 text-xs font-semibold transition">
+                            Cancel
+                        </button>
+                        <button type="submit"
+                            class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#DD433E] to-[#B03030] hover:from-[#c93530] hover:to-[#962626] text-white text-xs font-bold shadow-lg transition">
+                            Unlock Dashboard
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal (Replaces browser confirm()) -->
+    <div id="confirm-modal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-[#FFFDF8] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-stone-200">
+            <h3 id="modal-title" class="text-lg font-extrabold text-[#191717] mb-2">Confirm Action</h3>
+            <p id="modal-message" class="text-sm text-stone-600 mb-6">Are you sure you want to proceed?</p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button type="button" onclick="closeConfirmModal()"
+                    class="px-4 py-2 rounded-xl border border-stone-300 text-stone-700 text-xs font-semibold hover:bg-stone-100 transition">
+                    Cancel
+                </button>
+                <button id="modal-confirm-btn" type="button"
+                    class="px-4 py-2 rounded-xl bg-[#DD433E] hover:bg-[#B03030] text-white text-xs font-semibold shadow transition">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl bg-[#191717] text-white text-xs sm:text-sm font-semibold shadow-2xl border border-white/15 transition-all"></div>
+
+    <!-- Application Logic + Firebase Firestore -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================
+        // CONFIGURATION & STATE
+        // =========================================================
+        const DESTINATIONS = [
+            { key: 'Vietnam — Sa Pa', short: 'Vietnam (Sa Pa)', flag: '🇻🇳', color: '#DD433E' },
+            { key: 'China — Chengdu', short: 'China (Chengdu)', flag: '🇨🇳', color: '#D97706' },
+            { key: 'South Korea — Seoul', short: 'South Korea (Seoul)', flag: '🇰🇷', color: '#0D9488' },
+            { key: 'India — Kashmir', short: 'India (Kashmir)', flag: '🇮🇳', color: '#4F46E5' }
+        ];
+
+        const TRAVEL_DATES = [
+            { key: '5 June 2027 – 8 June 2027', short: '5–8 June 2027' },
+            { key: '16 September 2027 – 19 September 2027', short: '16–19 Sept 2027' },
+            { key: '28 October 2027 – 31 October 2027', short: '28–31 Oct 2027' }
+        ];
+
+        const ORGANIZER_PIN = '2027';
+        const STORAGE_KEY = 'sigma_family_trip_2027_votes_v1';
+
+        let votes = [];
+        let isAdminUnlocked = false;
+        let pieChartInstance = null;
+        let barChartInstance = null;
+        let pendingModalAction = null;
+
+        let db = null;
+        let votesColRef = null;
+        let useFirestore = false;
+
+        // =========================================================
+        // SECRET BOSS DASHBOARD ACCESS & LINK SHARING
+        // =========================================================
+        function checkInitialAccessMode() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const hasSecretParam = params.get('boss') === 'sigma2027';
+                const hasSessionUnlock = sessionStorage.getItem('sigma_boss_unlocked') === '1';
+
+                if (hasSecretParam || hasSessionUnlock) {
+                    unlockDashboard(true);
+                }
+            } catch (err) {
+                console.warn('Unable to read URL/session parameters:', err);
+            }
+        }
+
+        function unlockDashboard(silent = false) {
+            isAdminUnlocked = true;
+            try {
+                sessionStorage.setItem('sigma_boss_unlocked', '1');
+            } catch (e) {}
+
+            document.getElementById('return-boss-btn-form')?.classList.remove('hidden');
+            document.getElementById('return-boss-btn-success')?.classList.remove('hidden');
+            switchTab('dashboard');
+
+            if (!silent) {
+                showToast('Boss Results Dashboard unlocked!');
+            }
+        }
+
+        window.lockDashboard = function() {
+            isAdminUnlocked = false;
+            try {
+                sessionStorage.removeItem('sigma_boss_unlocked');
+                const url = new URL(window.location.href);
+                if (url.searchParams.has('boss')) {
+                    url.searchParams.delete('boss');
+                    window.history.replaceState({}, '', url.toString());
+                }
+            } catch (e) {}
+
+            document.getElementById('return-boss-btn-form')?.classList.add('hidden');
+            document.getElementById('return-boss-btn-success')?.classList.add('hidden');
+            switchTab('voting');
+            showToast('Dashboard locked & hidden.');
+        };
+
+        window.openPinModal = function() {
+            const modal = document.getElementById('pin-modal');
+            const input = document.getElementById('pin-input');
+            const err = document.getElementById('pin-error');
+            if (!modal || !input) return;
+
+            input.value = '';
+            err?.classList.add('hidden');
+            modal.classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
+        };
+
+        window.closePinModal = function() {
+            document.getElementById('pin-modal')?.classList.add('hidden');
+        };
+
+        document.getElementById('pin-form')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('pin-input');
+            const err = document.getElementById('pin-error');
+            if (!input) return;
+
+            if (input.value.trim() === ORGANIZER_PIN) {
+                closePinModal();
+                unlockDashboard(false);
+            } else {
+                err?.classList.remove('hidden');
+                input.select();
+            }
+        });
+
+        // 5 rapid clicks on "Presented by Sigmarian" badge opens PIN prompt
+        let badgeClickCount = 0;
+        let badgeClickTimer = null;
+        window.handleSecretBadgeClick = function() {
+            badgeClickCount += 1;
+            clearTimeout(badgeClickTimer);
+            badgeClickTimer = setTimeout(() => {
+                badgeClickCount = 0;
+            }, 2000);
+
+            if (badgeClickCount >= 5) {
+                badgeClickCount = 0;
+                if (isAdminUnlocked) {
+                    switchTab('dashboard');
+                } else {
+                    openPinModal();
+                }
+            }
+        };
+
+        // Keyboard shortcut Ctrl+Shift+D / Cmd+Shift+D
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'd') {
+                e.preventDefault();
+                if (isAdminUnlocked) {
+                    switchTab('dashboard');
+                } else {
+                    openPinModal();
+                }
+            }
+        });
+
+        window.copyShareLink = function(mode) {
+            try {
+                const baseUrl = window.location.href.split('?')[0].split('#')[0];
+                const shareUrl = mode === 'boss' ? `${baseUrl}?boss=sigma2027` : baseUrl;
+
+                const textarea = document.createElement('textarea');
+                textarea.value = shareUrl;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+
+                showToast(
+                    mode === 'boss'
+                        ? 'Secret Boss Dashboard link copied!'
+                        : 'Participant Voting Paper link copied!'
+                );
+            } catch (err) {
+                console.error('Copy failed:', err);
+                showToast('Unable to copy link automatically.');
+            }
+        };
+
+        // =========================================================
+        // REAL-TIME STORAGE (FIREBASE FIRESTORE + LOCAL FALLBACK)
+        // =========================================================
+        function updateSyncBadge(label, isLive) {
+            const badge = document.getElementById('sync-badge');
+            if (!badge) return;
+            badge.innerHTML = `
+                <span class="w-1.5 h-1.5 rounded-full ${isLive ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}"></span>
+                ${escapeHtml(label)}
+            `;
+        }
+
+        function loadLocalVotes() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                votes = Array.isArray(parsed)
+                    ? parsed.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+                    : [];
+            } catch (err) {
+                votes = [];
+            }
+            if (isAdminUnlocked) {
+                renderDashboard();
+            }
+        }
+
+        function saveLocalVotes() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(votes));
+            } catch (err) {
+                console.warn('LocalStorage write failed:', err);
+            }
+        }
+
+        async function initStorage() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    const auth = getAuth(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    db = getFirestore(app);
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'sigma-family-trip-2027';
+                    votesColRef = collection(db, 'artifacts', appId, 'public', 'data', 'sigma_family_trip_2027_votes');
+                    useFirestore = true;
+
+                    onSnapshot(
+                        votesColRef,
+                        (snapshot) => {
+                            const list = [];
+                            snapshot.forEach((docSnap) => {
+                                list.push({ id: docSnap.id, ...docSnap.data() });
+                            });
+                            votes = list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                            updateSyncBadge('Live Cloud Sync', true);
+                            if (isAdminUnlocked) {
+                                renderDashboard();
+                            }
+                        },
+                        (error) => {
+                            console.warn('Firestore snapshot fallback to local storage:', error);
+                            useFirestore = false;
+                            updateSyncBadge('Local Browser Storage', false);
+                            loadLocalVotes();
+                        }
+                    );
+                    return;
+                }
+            } catch (err) {
+                console.warn('Firebase unavailable, using local storage:', err);
+            }
+
+            useFirestore = false;
+            updateSyncBadge('Local Browser Storage', false);
+            loadLocalVotes();
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === STORAGE_KEY) {
+                    loadLocalVotes();
+                }
+            });
+        }
+
+        async function addVoteRecord(record) {
+            if (useFirestore && votesColRef) {
+                await addDoc(votesColRef, record);
+            } else {
+                const localRecord = {
+                    ...record,
+                    id: 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)
+                };
+                votes = [localRecord, ...votes];
+                saveLocalVotes();
+                if (isAdminUnlocked) {
+                    renderDashboard();
+                }
+            }
+        }
+
+        async function deleteVoteRecord(id) {
+            if (useFirestore && db && votesColRef && !String(id).startsWith('local_')) {
+                await deleteDoc(doc(votesColRef, id));
+            } else {
+                votes = votes.filter((v) => v.id !== id);
+                saveLocalVotes();
+                if (isAdminUnlocked) {
+                    renderDashboard();
+                }
+            }
+        }
+
+        async function clearAllVoteRecords() {
+            if (useFirestore && votesColRef) {
+                const snapshotIds = votes.map((v) => v.id).filter(Boolean);
+                await Promise.all(snapshotIds.map((id) => deleteDoc(doc(votesColRef, id))));
+            }
+            votes = [];
+            saveLocalVotes();
+            if (isAdminUnlocked) {
+                renderDashboard();
+            }
+        }
+
+        // =========================================================
+        // PAX HELPERS & VOTING FORM SUBMISSION
+        // =========================================================
+        function getFormPaxValues() {
+            const adult = Math.max(0, parseInt(document.getElementById('pax-adult')?.value, 10) || 0);
+            const child = Math.max(0, parseInt(document.getElementById('pax-child')?.value, 10) || 0);
+            const infant = Math.max(0, parseInt(document.getElementById('pax-infant')?.value, 10) || 0);
+            return { adult, child, infant, total: adult + child + infant };
+        }
+
+        window.updateTotalPaxDisplay = function() {
+            const { total } = getFormPaxValues();
+            const badge = document.getElementById('live-total-pax-badge');
+            if (badge) {
+                badge.textContent = `Total: ${total} Pax`;
+            }
+        };
+
+        window.adjustPax = function(type, delta) {
+            const input = document.getElementById(`pax-${type}`);
+            if (!input) return;
+            const current = Math.max(0, parseInt(input.value, 10) || 0);
+            input.value = Math.max(0, current + delta);
+            updateTotalPaxDisplay();
+        };
+
+        function getPaxBreakdown(record) {
+            if (
+                typeof record.adult === 'number' ||
+                typeof record.child === 'number' ||
+                typeof record.infant === 'number'
+            ) {
+                const adult = Math.max(0, Number(record.adult) || 0);
+                const child = Math.max(0, Number(record.child) || 0);
+                const infant = Math.max(0, Number(record.infant) || 0);
+                return { adult, child, infant, total: adult + child + infant };
+            }
+            const legacyTotal = record.pax === '5+' ? 5 : (parseInt(record.pax, 10) || 1);
+            return { adult: legacyTotal, child: 0, infant: 0, total: legacyTotal };
+        }
+
+        function formatPaxParts({ adult, child, infant }) {
+            const parts = [];
+            if (adult > 0) parts.push(`${adult} Adult`);
+            if (child > 0) parts.push(`${child} Child`);
+            if (infant > 0) parts.push(`${infant} Infant`);
+            return parts.length ? parts.join(', ') : '0 Pax';
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        document.getElementById('vote-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errorBox = document.getElementById('form-error');
+            const submitBtn = document.getElementById('submit-vote-btn');
+
+            const name = document.getElementById('voter-name').value.trim();
+            const department = document.getElementById('voter-dept').value.trim();
+            const { adult, child, infant, total: totalPax } = getFormPaxValues();
+            const remark = document.getElementById('voter-remark').value.trim();
+            const destInput = document.querySelector('input[name="destination"]:checked');
+            const dateInput = document.querySelector('input[name="travelDate"]:checked');
+
+            if (!name) {
+                errorBox.textContent = 'Please enter your Participant Name before casting your vote.';
+                errorBox.classList.remove('hidden');
+                document.getElementById('voter-name').focus();
+                return;
+            }
+            if (totalPax < 1) {
+                errorBox.textContent = 'Please enter at least 1 pax (Adult, Child, or Infant).';
+                errorBox.classList.remove('hidden');
+                document.getElementById('pax-adult').focus();
+                return;
+            }
+            if (!destInput) {
+                errorBox.textContent = 'Please select 1 Country Destination.';
+                errorBox.classList.remove('hidden');
+                return;
+            }
+            if (!dateInput) {
+                errorBox.textContent = 'Please select 1 Preferred Travel Date.';
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            errorBox.classList.add('hidden');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span>Saving Ballot...</span>';
+
+            const record = {
+                name,
+                department: department || 'General',
+                adult,
+                child,
+                infant,
+                pax: totalPax,
+                destination: destInput.value,
+                travelDate: dateInput.value,
+                remark,
+                createdAt: Date.now()
+            };
+
+            try {
+                await addVoteRecord(record);
+
+                const paxSummaryText = `${totalPax} Pax: ${formatPaxParts({ adult, child, infant })}`;
+                const summaryEl = document.getElementById('confirmation-summary');
+                summaryEl.innerHTML = `Ballot from <strong>${escapeHtml(name)}</strong> (${escapeHtml(paxSummaryText)}) for <strong>${escapeHtml(record.destination)}</strong> on <strong>${escapeHtml(record.travelDate)}</strong> has been recorded.`;
+
+                document.getElementById('voting-form-container').classList.add('hidden');
+                document.getElementById('voting-success-container').classList.remove('hidden');
+                showToast('Ballot recorded! Thank you for voting.');
+            } catch (err) {
+                console.error('Error submitting vote:', err);
+                errorBox.textContent = 'Unable to save your ballot right now. Please try again.';
+                errorBox.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<span>🗳️ Cast My Vote</span>';
+            }
+        });
+
+        window.resetVotingForm = function() {
+            document.getElementById('vote-form').reset();
+            document.getElementById('pax-adult').value = '1';
+            document.getElementById('pax-child').value = '0';
+            document.getElementById('pax-infant').value = '0';
+            updateTotalPaxDisplay();
+            document.getElementById('form-error').classList.add('hidden');
+            document.getElementById('voting-success-container').classList.add('hidden');
+            document.getElementById('voting-form-container').classList.remove('hidden');
+        };
+
+        // =========================================================
+        // UI NAVIGATION & TOASTS
+        // =========================================================
+        window.switchTab = function(tab) {
+            const votingView = document.getElementById('view-voting');
+            const dashboardView = document.getElementById('view-dashboard');
+
+            if (tab === 'dashboard' && !isAdminUnlocked) {
+                openPinModal();
+                return;
+            }
+
+            if (tab === 'voting') {
+                votingView.classList.remove('hidden');
+                dashboardView.classList.add('hidden');
+            } else {
+                votingView.classList.add('hidden');
+                dashboardView.classList.remove('hidden');
+                renderDashboard();
+            }
+        };
+
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // =========================================================
+        // DASHBOARD RENDERING (KPIs, CHARTS, BREAKDOWN & VOTERS)
+        // =========================================================
+        window.renderDashboard = function() {
+            const totalVotes = votes.length;
+            const emptyState = document.getElementById('dashboard-empty-state');
+            const content = document.getElementById('dashboard-content');
+
+            if (totalVotes === 0) {
+                emptyState.classList.remove('hidden');
+                content.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            content.classList.remove('hidden');
+
+            // Tally destinations
+            const destCounts = {};
+            DESTINATIONS.forEach((d) => { destCounts[d.key] = 0; });
+            votes.forEach((v) => {
+                if (destCounts[v.destination] !== undefined) {
+                    destCounts[v.destination] += 1;
+                }
+            });
+
+            // Tally dates
+            const dateCounts = {};
+            TRAVEL_DATES.forEach((t) => { dateCounts[t.key] = 0; });
+            votes.forEach((v) => {
+                if (dateCounts[v.travelDate] !== undefined) {
+                    dateCounts[v.travelDate] += 1;
+                }
+            });
+
+            // Calculate total pax across Adult, Child, and Infant
+            let totalAdult = 0;
+            let totalChild = 0;
+            let totalInfant = 0;
+            votes.forEach((v) => {
+                const breakdown = getPaxBreakdown(v);
+                totalAdult += breakdown.adult;
+                totalChild += breakdown.child;
+                totalInfant += breakdown.infant;
+            });
+            const totalPax = totalAdult + totalChild + totalInfant;
+
+            // Leading destination
+            let topDest = DESTINATIONS[0];
+            DESTINATIONS.forEach((d) => {
+                if (destCounts[d.key] > destCounts[topDest.key]) {
+                    topDest = d;
+                }
+            });
+            const topDestCount = destCounts[topDest.key];
+            const topDestPct = totalVotes > 0 ? Math.round((topDestCount / totalVotes) * 100) : 0;
+
+            // Leading date
+            let topDate = TRAVEL_DATES[0];
+            TRAVEL_DATES.forEach((t) => {
+                if (dateCounts[t.key] > dateCounts[topDate.key]) {
+                    topDate = t;
+                }
+            });
+            const topDateCount = dateCounts[topDate.key];
+            const topDatePct = totalVotes > 0 ? Math.round((topDateCount / totalVotes) * 100) : 0;
+
+            // Update KPI Cards
+            document.getElementById('kpi-total-votes').textContent = totalVotes;
+            document.getElementById('kpi-leading-dest').textContent = `${topDest.flag} ${topDest.short}`;
+            document.getElementById('kpi-leading-dest-sub').textContent = `${topDestCount} vote${topDestCount === 1 ? '' : 's'} (${topDestPct}%)`;
+            document.getElementById('kpi-leading-date').textContent = topDate.short;
+            document.getElementById('kpi-leading-date-sub').textContent = `${topDateCount} vote${topDateCount === 1 ? '' : 's'} (${topDatePct}%)`;
+            document.getElementById('kpi-total-pax').textContent = totalPax;
+            document.getElementById('kpi-total-pax-sub').textContent = `${totalAdult} Adult • ${totalChild} Child • ${totalInfant} Infant`;
+
+            renderPieChart(destCounts, totalVotes);
+            renderBarChart(dateCounts);
+            renderMatrixTable(destCounts);
+            renderSubmissionsTable();
+        };
+
+        function renderPieChart(destCounts, totalVotes) {
+            const canvas = document.getElementById('destinationPieChart');
+            if (!canvas) return;
+
+            if (pieChartInstance) {
+                pieChartInstance.destroy();
+            }
+
+            const labels = DESTINATIONS.map((d) => d.short);
+            const data = DESTINATIONS.map((d) => destCounts[d.key]);
+            const colors = DESTINATIONS.map((d) => d.color);
+
+            pieChartInstance = new Chart(canvas, {
+                type: 'pie',
+                data: {
+                    labels,
+                    datasets: [{
+                        data,
+                        backgroundColor: colors,
+                        borderColor: '#FFFDF8',
+                        borderWidth: 3,
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { family: 'Poppins', size: 11, weight: '600' },
+                                color: '#191717',
+                                padding: 14
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    const val = ctx.parsed || 0;
+                                    const pct = totalVotes > 0 ? ((val / totalVotes) * 100).toFixed(1) : '0.0';
+                                    return ` ${ctx.label}: ${val} vote${val === 1 ? '' : 's'} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Update summary pills below pie chart
+            const pillsContainer = document.getElementById('pie-summary-pills');
+            pillsContainer.innerHTML = DESTINATIONS.map((d) => {
+                const count = destCounts[d.key];
+                const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+                return `
+                    <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-stone-100/80 border border-stone-200/80">
+                        <span class="font-semibold text-stone-700 truncate">
+                            <span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5" style="background:${d.color}"></span>
+                            ${d.flag} ${d.short}
+                        </span>
+                        <span class="font-extrabold text-[#191717] ml-2 shrink-0">${count} (${pct}%)</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderBarChart(dateCounts) {
+            const canvas = document.getElementById('dateBarChart');
+            if (!canvas) return;
+
+            if (barChartInstance) {
+                barChartInstance.destroy();
+            }
+
+            const labels = TRAVEL_DATES.map((t) => t.short);
+            const data = TRAVEL_DATES.map((t) => dateCounts[t.key]);
+
+            barChartInstance = new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Votes',
+                        data,
+                        backgroundColor: ['#DD433E', '#B03030', '#502020'],
+                        borderRadius: 10,
+                        barThickness: 44
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                precision: 0,
+                                font: { family: 'Poppins', size: 11 },
+                                color: '#57534E'
+                            },
+                            grid: { color: 'rgba(0,0,0,0.06)' }
+                        },
+                        x: {
+                            ticks: {
+                                font: { family: 'Poppins', size: 11, weight: '600' },
+                                color: '#191717'
+                            },
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ` ${ctx.parsed.y} vote${ctx.parsed.y === 1 ? '' : 's'}`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderMatrixTable(destCounts) {
+            const tbody = document.getElementById('matrix-table-body');
+            if (!tbody) return;
+
+            const colTotals = [0, 0, 0];
+
+            const rowsHtml = DESTINATIONS.map((d) => {
+                const countsByDate = TRAVEL_DATES.map((t, idx) => {
+                    const count = votes.filter((v) => v.destination === d.key && v.travelDate === t.key).length;
+                    colTotals[idx] += count;
+                    return count;
+                });
+                const rowTotal = destCounts[d.key];
+
+                return `
+                    <tr class="hover:bg-stone-50/80 transition">
+                        <td class="py-3 px-3 font-bold text-[#191717]">${d.flag} ${d.key}</td>
+                        ${countsByDate.map((c) => `
+                            <td class="py-3 px-3 text-center">
+                                <span class="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full text-xs font-bold ${c > 0 ? 'bg-[#DD433E]/15 text-[#DD433E]' : 'bg-stone-100 text-stone-400'}">
+                                    ${c}
+                                </span>
+                            </td>
+                        `).join('')}
+                        <td class="py-3 px-3 text-right font-extrabold text-[#191717]">${rowTotal}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const totalRowHtml = `
+                <tr class="bg-stone-100/90 font-extrabold text-[#191717]">
+                    <td class="py-3 px-3 uppercase text-xs tracking-wider">Total Ballots</td>
+                    ${colTotals.map((c) => `<td class="py-3 px-3 text-center">${c}</td>`).join('')}
+                    <td class="py-3 px-3 text-right text-[#DD433E]">${votes.length}</td>
+                </tr>
+            `;
+
+            tbody.innerHTML = rowsHtml + totalRowHtml;
+        }
+
+        function renderSubmissionsTable() {
+            const tbody = document.getElementById('submissions-table-body');
+            if (!tbody) return;
+
+            const isAnonymous = document.getElementById('anonymous-toggle')?.checked || false;
+
+            tbody.innerHTML = votes.map((v, index) => {
+                const displayName = isAnonymous ? `Sigmarian #${votes.length - index}` : escapeHtml(v.name);
+                const breakdown = getPaxBreakdown(v);
+                const paxDetail = formatPaxParts(breakdown);
+                const dateObj = v.createdAt ? new Date(v.createdAt) : null;
+                const formattedTime = dateObj
+                    ? dateObj.toLocaleString('en-MY', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+                    : '—';
+
+                return `
+                    <tr class="hover:bg-stone-50/80 transition">
+                        <td class="py-3 px-3 font-bold text-[#191717]">${displayName}</td>
+                        <td class="py-3 px-3 text-stone-600">${escapeHtml(v.department || 'General')}</td>
+                        <td class="py-3 px-3 text-center">
+                            <span class="font-extrabold text-[#191717] block">${breakdown.total}</span>
+                            <span class="text-[10px] font-medium text-stone-500 whitespace-nowrap">${escapeHtml(paxDetail)}</span>
+                        </td>
+                        <td class="py-3 px-3 font-semibold text-[#B03030]">${escapeHtml(v.destination)}</td>
+                        <td class="py-3 px-3 text-stone-700">${escapeHtml(v.travelDate)}</td>
+                        <td class="py-3 px-3 text-stone-500 max-w-[180px] truncate" title="${escapeHtml(v.remark)}">${escapeHtml(v.remark || '—')}</td>
+                        <td class="py-3 px-3 text-xs text-stone-400 whitespace-nowrap">${formattedTime}</td>
+                        <td class="no-print py-3 px-3 text-center">
+                            <button type="button" onclick="openConfirmModal('deleteOne', '${escapeHtml(v.id)}')"
+                                class="px-2.5 py-1 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition">
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =========================================================
+        // ORGANIZER DATA ACTIONS (CSV, SAMPLE DATA, CONFIRM MODAL)
+        // =========================================================
+        window.exportCSV = function() {
+            if (!votes.length) {
+                showToast('No votes available to export.');
+                return;
+            }
+            const headers = ['Name', 'Department', 'Total Pax', 'Adult', 'Child', 'Infant', 'Destination', 'Preferred Date', 'Remark', 'Submitted At'];
+            const rows = votes.map((v) => {
+                const b = getPaxBreakdown(v);
+                return [
+                    v.name,
+                    v.department || 'General',
+                    b.total,
+                    b.adult,
+                    b.child,
+                    b.infant,
+                    v.destination,
+                    v.travelDate,
+                    v.remark || '',
+                    v.createdAt ? new Date(v.createdAt).toISOString() : ''
+                ];
+            });
+
+            const csvContent = [headers, ...rows]
+                .map((row) => row.map((cell) => `"${String(cell || '').replace(/"/g, '""')}"`).join(','))
+                .join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', 'SIGMA_Family_Trip_2027_Votes.csv');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('CSV exported successfully!');
+        };
+
+        window.loadSampleData = async function() {
+            const samples = [
+                { name: 'Aiman Hakimi', department: 'Engineering', adult: 2, child: 1, infant: 0, pax: 3, destination: 'Vietnam — Sa Pa', travelDate: '16 September 2027 – 19 September 2027', remark: 'Cool weather and scenic terraces!' },
+                { name: 'Nurul Aina', department: 'Finance', adult: 2, child: 2, infant: 0, pax: 4, destination: 'South Korea — Seoul', travelDate: '28 October 2027 – 31 October 2027', remark: 'Autumn foliage in Seoul' },
+                { name: 'Darren Tan', department: 'Product', adult: 2, child: 0, infant: 0, pax: 2, destination: 'China — Chengdu', travelDate: '28 October 2027 – 31 October 2027', remark: 'Want to visit the Panda Base' },
+                { name: 'Priya Nair', department: 'HR & Admin', adult: 2, child: 1, infant: 1, pax: 4, destination: 'India — Kashmir', travelDate: '5 June 2027 – 8 June 2027', remark: 'Dal Lake houseboat experience' },
+                { name: 'Hafiz Zulkifli', department: 'Operations', adult: 2, child: 1, infant: 0, pax: 3, destination: 'Vietnam — Sa Pa', travelDate: '16 September 2027 – 19 September 2027', remark: 'Fansipan cable car looks amazing' },
+                { name: 'Michelle Lim', department: 'Design', adult: 2, child: 0, infant: 0, pax: 2, destination: 'South Korea — Seoul', travelDate: '28 October 2027 – 31 October 2027', remark: 'Shopping & Hanok village' },
+                { name: 'Farah Nadia', department: 'Marketing', adult: 2, child: 0, infant: 1, pax: 3, destination: 'Vietnam — Sa Pa', travelDate: '5 June 2027 – 8 June 2027', remark: 'Family-friendly itinerary' },
+                { name: 'Kevin Wong', department: 'Sales', adult: 2, child: 0, infant: 0, pax: 2, destination: 'China — Chengdu', travelDate: '16 September 2027 – 19 September 2027', remark: 'Great food & culture' }
+            ];
+
+            for (let i = 0; i < samples.length; i++) {
+                await addVoteRecord({
+                    ...samples[i],
+                    createdAt: Date.now() - (samples.length - i) * 60000
+                });
+            }
+            showToast('8 sample ballots loaded!');
+        };
+
+        window.openConfirmModal = function(action, targetId = null) {
+            pendingModalAction = { action, targetId };
+            const titleEl = document.getElementById('modal-title');
+            const msgEl = document.getElementById('modal-message');
+
+            if (action === 'clearAll') {
+                titleEl.textContent = 'Clear All Votes?';
+                msgEl.textContent = 'This will permanently remove all recorded ballots so you can start fresh. This cannot be undone.';
+            } else {
+                titleEl.textContent = 'Delete Ballot?';
+                msgEl.textContent = 'Are you sure you want to remove this individual submission?';
+            }
+
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        };
+
+        window.closeConfirmModal = function() {
+            pendingModalAction = null;
+            document.getElementById('confirm-modal').classList.add('hidden');
+        };
+
+        document.getElementById('modal-confirm-btn').addEventListener('click', async () => {
+            if (!pendingModalAction) return;
+            const { action, targetId } = pendingModalAction;
+            closeConfirmModal();
+
+            try {
+                if (action === 'clearAll') {
+                    await clearAllVoteRecords();
+                    showToast('All votes cleared.');
+                } else if (action === 'deleteOne' && targetId) {
+                    await deleteVoteRecord(targetId);
+                    showToast('Ballot deleted.');
+                }
+            } catch (err) {
+                console.error('Action failed:', err);
+                showToast('Unable to complete action.');
+            }
+        });
+
+        // Start App
+        checkInitialAccessMode();
+        initStorage();
+    </script>
+</body>
+</html>
