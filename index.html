@@ -74,6 +74,16 @@
             letter-spacing: 0.14em;
         }
 
+        /* Hide default number spinners for clean stepper inputs */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
         /* Print Styles for Boss Presentation PDF Export */
         @media print {
             body {
@@ -419,7 +429,7 @@
                             class="inline-flex items-center px-3 py-1 rounded-full bg-stone-200/80 text-stone-700 font-semibold select-none cursor-default">
                             Presented by Sigmarian
                         </span>
-                        <span>SIGMA • NEVER LOST 2027</span>
+                        <span>Sigma Rectrix Systems (M) Sdn Bhd</span>
                     </div>
                 </div>
             </div>
@@ -446,7 +456,7 @@
                             Family Trip Oversea 2027 — Election Results Summary
                         </h1>
                         <p class="text-xs sm:text-sm text-white/70 mt-1">
-                            Live real-time tally across all Sigmarian participants • Presented by Sigmarian
+                            Live real-time tally across all Sigmarian participants • Sigma Rectrix Systems (M) Sdn Bhd
                         </p>
                     </div>
 
@@ -504,7 +514,7 @@
                 </div>
                 <h2 class="text-xl font-extrabold text-[#191717] mb-2">No Ballots Cast Yet</h2>
                 <p class="text-sm text-stone-500 max-w-md mx-auto mb-6">
-                    Share the Voting Paper tab with your team to start collecting live responses, or load sample data to preview the charts for your boss.
+                    Share the Participant Link with your team to start collecting live responses, or load sample data to preview the charts for your boss.
                 </p>
                 <div class="flex flex-wrap items-center justify-center gap-3">
                     <button type="button" onclick="switchTab('voting')"
@@ -680,7 +690,7 @@
         </div>
     </div>
 
-    <!-- Custom Confirmation Modal (Replaces browser confirm()) -->
+    <!-- Custom Confirmation Modal -->
     <div id="confirm-modal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
         <div class="bg-[#FFFDF8] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-stone-200">
             <h3 id="modal-title" class="text-lg font-extrabold text-[#191717] mb-2">Confirm Action</h3>
@@ -704,7 +714,7 @@
     <!-- Application Logic + Firebase Firestore -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =========================================================
@@ -731,14 +741,115 @@
         let pieChartInstance = null;
         let barChartInstance = null;
         let pendingModalAction = null;
+        let toastTimer = null;
 
         let db = null;
         let votesColRef = null;
         let useFirestore = false;
 
         // =========================================================
-        // SECRET BOSS DASHBOARD ACCESS & LINK SHARING
+        // UTILITIES
         // =========================================================
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatTimestamp(ms) {
+            if (!ms) return '—';
+            try {
+                return new Date(ms).toLocaleString('en-MY', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (e) {
+                return '—';
+            }
+        }
+
+        function getVotePaxBreakdown(v) {
+            const hasBreakdown = typeof v.adults === 'number' || typeof v.children === 'number' || typeof v.infants === 'number';
+            const adults = hasBreakdown ? Math.max(0, parseInt(v.adults, 10) || 0) : Math.max(1, parseInt(v.pax, 10) || 1);
+            const children = hasBreakdown ? Math.max(0, parseInt(v.children, 10) || 0) : 0;
+            const infants = hasBreakdown ? Math.max(0, parseInt(v.infants, 10) || 0) : 0;
+            const total = adults + children + infants;
+            return { adults, children, infants, total };
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3200);
+        }
+
+        // =========================================================
+        // PAX INPUT CONTROLS
+        // =========================================================
+        function getFormPaxValues() {
+            const adultEl = document.getElementById('pax-adult');
+            const childEl = document.getElementById('pax-child');
+            const infantEl = document.getElementById('pax-infant');
+
+            const adults = Math.min(99, Math.max(0, parseInt(adultEl?.value, 10) || 0));
+            const children = Math.min(99, Math.max(0, parseInt(childEl?.value, 10) || 0));
+            const infants = Math.min(99, Math.max(0, parseInt(infantEl?.value, 10) || 0));
+            return { adults, children, infants, total: adults + children + infants };
+        }
+
+        window.updateTotalPaxDisplay = function() {
+            const { total } = getFormPaxValues();
+            const badge = document.getElementById('live-total-pax-badge');
+            if (badge) {
+                badge.textContent = `Total: ${total} Pax`;
+            }
+        };
+
+        window.adjustPax = function(type, delta) {
+            const idMap = {
+                adult: 'pax-adult',
+                child: 'pax-child',
+                infant: 'pax-infant'
+            };
+            const el = document.getElementById(idMap[type]);
+            if (!el) return;
+            const current = parseInt(el.value, 10) || 0;
+            const next = Math.min(99, Math.max(0, current + delta));
+            el.value = String(next);
+            window.updateTotalPaxDisplay();
+        };
+
+        // =========================================================
+        // TAB SWITCHING & SECRET BOSS DASHBOARD ACCESS
+        // =========================================================
+        window.switchTab = function(tab) {
+            const votingEl = document.getElementById('view-voting');
+            const dashEl = document.getElementById('view-dashboard');
+            if (!votingEl || !dashEl) return;
+
+            if (tab === 'dashboard' && isAdminUnlocked) {
+                votingEl.classList.add('hidden');
+                dashEl.classList.remove('hidden');
+                window.renderDashboard();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                dashEl.classList.add('hidden');
+                votingEl.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        };
+
         function checkInitialAccessMode() {
             try {
                 const params = new URLSearchParams(window.location.search);
@@ -761,7 +872,7 @@
 
             document.getElementById('return-boss-btn-form')?.classList.remove('hidden');
             document.getElementById('return-boss-btn-success')?.classList.remove('hidden');
-            switchTab('dashboard');
+            window.switchTab('dashboard');
 
             if (!silent) {
                 showToast('Boss Results Dashboard unlocked!');
@@ -781,7 +892,7 @@
 
             document.getElementById('return-boss-btn-form')?.classList.add('hidden');
             document.getElementById('return-boss-btn-success')?.classList.add('hidden');
-            switchTab('voting');
+            window.switchTab('voting');
             showToast('Dashboard locked & hidden.');
         };
 
@@ -808,7 +919,7 @@
             if (!input) return;
 
             if (input.value.trim() === ORGANIZER_PIN) {
-                closePinModal();
+                window.closePinModal();
                 unlockDashboard(false);
             } else {
                 err?.classList.remove('hidden');
@@ -829,9 +940,9 @@
             if (badgeClickCount >= 5) {
                 badgeClickCount = 0;
                 if (isAdminUnlocked) {
-                    switchTab('dashboard');
+                    window.switchTab('dashboard');
                 } else {
-                    openPinModal();
+                    window.openPinModal();
                 }
             }
         };
@@ -841,26 +952,30 @@
             if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'd') {
                 e.preventDefault();
                 if (isAdminUnlocked) {
-                    switchTab('dashboard');
+                    window.switchTab('dashboard');
                 } else {
-                    openPinModal();
+                    window.openPinModal();
                 }
             }
         });
 
-        window.copyShareLink = function(mode) {
+        window.copyShareLink = async function(mode) {
             try {
                 const baseUrl = window.location.href.split('?')[0].split('#')[0];
                 const shareUrl = mode === 'boss' ? `${baseUrl}?boss=sigma2027` : baseUrl;
 
-                const textarea = document.createElement('textarea');
-                textarea.value = shareUrl;
-                textarea.style.position = 'fixed';
-                textarea.style.opacity = '0';
-                document.body.appendChild(textarea);
-                textarea.select();
-                document.execCommand('copy');
-                document.body.removeChild(textarea);
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(shareUrl);
+                } else {
+                    const textarea = document.createElement('textarea');
+                    textarea.value = shareUrl;
+                    textarea.style.position = 'fixed';
+                    textarea.style.opacity = '0';
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                }
 
                 showToast(
                     mode === 'boss'
@@ -879,6 +994,9 @@
         function updateSyncBadge(label, isLive) {
             const badge = document.getElementById('sync-badge');
             if (!badge) return;
+            badge.className = isLive
+                ? 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                : 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-500/30';
             badge.innerHTML = `
                 <span class="w-1.5 h-1.5 rounded-full ${isLive ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}"></span>
                 ${escapeHtml(label)}
@@ -896,7 +1014,7 @@
                 votes = [];
             }
             if (isAdminUnlocked) {
-                renderDashboard();
+                window.renderDashboard();
             }
         }
 
@@ -908,46 +1026,54 @@
             }
         }
 
+        // Firebase Web App Configuration (sigma-never-lost-database)
+        const USER_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyAlCimQIJ8OKrv-LiX8n8muehUIg-aTx54",
+            authDomain: "sigma-never-lost-database.firebaseapp.com",
+            projectId: "sigma-never-lost-database",
+            storageBucket: "sigma-never-lost-database.firebasestorage.app",
+            messagingSenderId: "289761557758",
+            appId: "1:289761557758:web:84221305ed9f29a91839af",
+            measurementId: "G-M0XGVFR5WM"
+        };
+
         async function initStorage() {
             try {
-                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                    const firebaseConfig = JSON.parse(__firebase_config);
-                    const app = initializeApp(firebaseConfig);
-                    const auth = getAuth(app);
+                const app = initializeApp(USER_FIREBASE_CONFIG);
+                const auth = getAuth(app);
 
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-
-                    db = getFirestore(app);
-                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'sigma-family-trip-2027';
-                    votesColRef = collection(db, 'artifacts', appId, 'public', 'data', 'sigma_family_trip_2027_votes');
-                    useFirestore = true;
-
-                    onSnapshot(
-                        votesColRef,
-                        (snapshot) => {
-                            const list = [];
-                            snapshot.forEach((docSnap) => {
-                                list.push({ id: docSnap.id, ...docSnap.data() });
-                            });
-                            votes = list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                            updateSyncBadge('Live Cloud Sync', true);
-                            if (isAdminUnlocked) {
-                                renderDashboard();
-                            }
-                        },
-                        (error) => {
-                            console.warn('Firestore snapshot fallback to local storage:', error);
-                            useFirestore = false;
-                            updateSyncBadge('Local Browser Storage', false);
-                            loadLocalVotes();
-                        }
-                    );
-                    return;
+                // Attempt anonymous sign-in (continues gracefully if Firestore is in Test Mode)
+                try {
+                    await signInAnonymously(auth);
+                } catch (authErr) {
+                    console.warn('Anonymous auth skipped or not enabled; continuing with Firestore:', authErr);
                 }
+
+                db = getFirestore(app);
+                votesColRef = collection(db, 'sigma_family_trip_2027_votes');
+                useFirestore = true;
+
+                onSnapshot(
+                    votesColRef,
+                    (snapshot) => {
+                        const list = [];
+                        snapshot.forEach((docSnap) => {
+                            list.push({ id: docSnap.id, ...docSnap.data() });
+                        });
+                        votes = list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                        updateSyncBadge('Live Cloud Sync', true);
+                        if (isAdminUnlocked) {
+                            window.renderDashboard();
+                        }
+                    },
+                    (error) => {
+                        console.warn('Firestore snapshot fallback to local storage:', error);
+                        useFirestore = false;
+                        updateSyncBadge('Local Browser Storage', false);
+                        loadLocalVotes();
+                    }
+                );
+                return;
             } catch (err) {
                 console.warn('Firebase unavailable, using local storage:', err);
             }
@@ -965,228 +1091,172 @@
 
         async function addVoteRecord(record) {
             if (useFirestore && votesColRef) {
-                await addDoc(votesColRef, record);
-            } else {
-                const localRecord = {
-                    ...record,
-                    id: 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)
-                };
-                votes = [localRecord, ...votes];
-                saveLocalVotes();
-                if (isAdminUnlocked) {
-                    renderDashboard();
+                try {
+                    await addDoc(votesColRef, record);
+                    return;
+                } catch (err) {
+                    console.warn('Firestore write failed, falling back to local storage:', err);
+                    useFirestore = false;
+                    updateSyncBadge('Local Browser Storage', false);
                 }
+            }
+            const localItem = {
+                id: 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+                ...record
+            };
+            votes = [localItem, ...votes];
+            saveLocalVotes();
+            if (isAdminUnlocked) {
+                window.renderDashboard();
             }
         }
 
         async function deleteVoteRecord(id) {
-            if (useFirestore && db && votesColRef && !String(id).startsWith('local_')) {
-                await deleteDoc(doc(votesColRef, id));
-            } else {
-                votes = votes.filter((v) => v.id !== id);
-                saveLocalVotes();
-                if (isAdminUnlocked) {
-                    renderDashboard();
+            if (!id) return;
+            if (useFirestore && db && !String(id).startsWith('local_')) {
+                try {
+                    await deleteDoc(doc(db, 'sigma_family_trip_2027_votes', id));
+                    showToast('Vote deleted.');
+                    return;
+                } catch (err) {
+                    console.warn('Firestore delete failed:', err);
+                    showToast('Could not delete from cloud.');
+                    return;
                 }
             }
+            votes = votes.filter((v) => v.id !== id);
+            saveLocalVotes();
+            window.renderDashboard();
+            showToast('Vote deleted.');
         }
 
-        async function clearAllVoteRecords() {
-            if (useFirestore && votesColRef) {
-                const snapshotIds = votes.map((v) => v.id).filter(Boolean);
-                await Promise.all(snapshotIds.map((id) => deleteDoc(doc(votesColRef, id))));
+        async function clearAllVotes() {
+            if (useFirestore && db) {
+                try {
+                    const deletions = votes
+                        .filter((v) => v.id && !String(v.id).startsWith('local_'))
+                        .map((v) => deleteDoc(doc(db, 'sigma_family_trip_2027_votes', v.id)));
+                    await Promise.all(deletions);
+                } catch (err) {
+                    console.warn('Firestore clear failed:', err);
+                }
             }
             votes = [];
             saveLocalVotes();
-            if (isAdminUnlocked) {
-                renderDashboard();
-            }
+            window.renderDashboard();
+            showToast('All votes cleared.');
         }
 
         // =========================================================
-        // PAX HELPERS & VOTING FORM SUBMISSION
+        // VOTE FORM SUBMISSION & RESET
         // =========================================================
-        function getFormPaxValues() {
-            const adult = Math.max(0, parseInt(document.getElementById('pax-adult')?.value, 10) || 0);
-            const child = Math.max(0, parseInt(document.getElementById('pax-child')?.value, 10) || 0);
-            const infant = Math.max(0, parseInt(document.getElementById('pax-infant')?.value, 10) || 0);
-            return { adult, child, infant, total: adult + child + infant };
-        }
-
-        window.updateTotalPaxDisplay = function() {
-            const { total } = getFormPaxValues();
-            const badge = document.getElementById('live-total-pax-badge');
-            if (badge) {
-                badge.textContent = `Total: ${total} Pax`;
-            }
-        };
-
-        window.adjustPax = function(type, delta) {
-            const input = document.getElementById(`pax-${type}`);
-            if (!input) return;
-            const current = Math.max(0, parseInt(input.value, 10) || 0);
-            input.value = Math.max(0, current + delta);
-            updateTotalPaxDisplay();
-        };
-
-        function getPaxBreakdown(record) {
-            if (
-                typeof record.adult === 'number' ||
-                typeof record.child === 'number' ||
-                typeof record.infant === 'number'
-            ) {
-                const adult = Math.max(0, Number(record.adult) || 0);
-                const child = Math.max(0, Number(record.child) || 0);
-                const infant = Math.max(0, Number(record.infant) || 0);
-                return { adult, child, infant, total: adult + child + infant };
-            }
-            const legacyTotal = record.pax === '5+' ? 5 : (parseInt(record.pax, 10) || 1);
-            return { adult: legacyTotal, child: 0, infant: 0, total: legacyTotal };
-        }
-
-        function formatPaxParts({ adult, child, infant }) {
-            const parts = [];
-            if (adult > 0) parts.push(`${adult} Adult`);
-            if (child > 0) parts.push(`${child} Child`);
-            if (infant > 0) parts.push(`${infant} Infant`);
-            return parts.length ? parts.join(', ') : '0 Pax';
-        }
-
-        function escapeHtml(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        document.getElementById('vote-form').addEventListener('submit', async (e) => {
+        document.getElementById('vote-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             const errorBox = document.getElementById('form-error');
             const submitBtn = document.getElementById('submit-vote-btn');
 
-            const name = document.getElementById('voter-name').value.trim();
-            const department = document.getElementById('voter-dept').value.trim();
-            const { adult, child, infant, total: totalPax } = getFormPaxValues();
-            const remark = document.getElementById('voter-remark').value.trim();
+            const name = (document.getElementById('voter-name')?.value || '').trim();
+            const dept = (document.getElementById('voter-dept')?.value || '').trim();
+            const remark = (document.getElementById('voter-remark')?.value || '').trim();
             const destInput = document.querySelector('input[name="destination"]:checked');
             const dateInput = document.querySelector('input[name="travelDate"]:checked');
+            const { adults, children, infants, total } = getFormPaxValues();
 
-            if (!name) {
-                errorBox.textContent = 'Please enter your Participant Name before casting your vote.';
-                errorBox.classList.remove('hidden');
-                document.getElementById('voter-name').focus();
-                return;
-            }
-            if (totalPax < 1) {
-                errorBox.textContent = 'Please enter at least 1 pax (Adult, Child, or Infant).';
-                errorBox.classList.remove('hidden');
-                document.getElementById('pax-adult').focus();
-                return;
-            }
-            if (!destInput) {
-                errorBox.textContent = 'Please select 1 Country Destination.';
-                errorBox.classList.remove('hidden');
-                return;
-            }
-            if (!dateInput) {
-                errorBox.textContent = 'Please select 1 Preferred Travel Date.';
-                errorBox.classList.remove('hidden');
+            const errors = [];
+            if (!name) errors.push('Please enter your name.');
+            if (total < 1) errors.push('Please include at least 1 pax (Adult, Child, or Infant).');
+            if (!destInput) errors.push('Please select 1 country destination.');
+            if (!dateInput) errors.push('Please select 1 preferred travel date.');
+
+            if (errors.length > 0) {
+                if (errorBox) {
+                    errorBox.textContent = errors.join(' ');
+                    errorBox.classList.remove('hidden');
+                }
                 return;
             }
 
-            errorBox.classList.add('hidden');
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<span>Saving Ballot...</span>';
+            errorBox?.classList.add('hidden');
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span>⏳ Recording Ballot...</span>';
+            }
 
             const record = {
                 name,
-                department: department || 'General',
-                adult,
-                child,
-                infant,
-                pax: totalPax,
+                dept: dept || '—',
+                adults,
+                children,
+                infants,
+                pax: total,
                 destination: destInput.value,
                 travelDate: dateInput.value,
-                remark,
+                remark: remark || '',
                 createdAt: Date.now()
             };
 
             try {
                 await addVoteRecord(record);
 
-                const paxSummaryText = `${totalPax} Pax: ${formatPaxParts({ adult, child, infant })}`;
-                const summaryEl = document.getElementById('confirmation-summary');
-                summaryEl.innerHTML = `Ballot from <strong>${escapeHtml(name)}</strong> (${escapeHtml(paxSummaryText)}) for <strong>${escapeHtml(record.destination)}</strong> on <strong>${escapeHtml(record.travelDate)}</strong> has been recorded.`;
+                const paxDetailParts = [];
+                if (adults > 0) paxDetailParts.push(`${adults} Adult${adults > 1 ? 's' : ''}`);
+                if (children > 0) paxDetailParts.push(`${children} Child${children > 1 ? 'ren' : ''}`);
+                if (infants > 0) paxDetailParts.push(`${infants} Infant${infants > 1 ? 's' : ''}`);
 
-                document.getElementById('voting-form-container').classList.add('hidden');
-                document.getElementById('voting-success-container').classList.remove('hidden');
-                showToast('Ballot recorded! Thank you for voting.');
+                const summaryEl = document.getElementById('confirmation-summary');
+                if (summaryEl) {
+                    summaryEl.innerHTML = `
+                        Thank you, <strong class="text-[#191717]">${escapeHtml(name)}</strong>!
+                        Your vote for <strong class="text-[#DD433E]">${escapeHtml(record.destination)}</strong>
+                        on <strong class="text-[#191717]">${escapeHtml(record.travelDate)}</strong>
+                        (<strong class="text-[#191717]">${total} Pax</strong>: ${escapeHtml(paxDetailParts.join(', '))}) has been recorded.
+                    `;
+                }
+
+                document.getElementById('voting-form-container')?.classList.add('hidden');
+                document.getElementById('voting-success-container')?.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
             } catch (err) {
-                console.error('Error submitting vote:', err);
-                errorBox.textContent = 'Unable to save your ballot right now. Please try again.';
-                errorBox.classList.remove('hidden');
+                console.error('Failed to submit vote:', err);
+                if (errorBox) {
+                    errorBox.textContent = 'Something went wrong saving your ballot. Please try again.';
+                    errorBox.classList.remove('hidden');
+                }
             } finally {
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = '<span>🗳️ Cast My Vote</span>';
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<span>🗳️ Cast My Vote</span>';
+                }
             }
         });
 
         window.resetVotingForm = function() {
-            document.getElementById('vote-form').reset();
-            document.getElementById('pax-adult').value = '1';
-            document.getElementById('pax-child').value = '0';
-            document.getElementById('pax-infant').value = '0';
-            updateTotalPaxDisplay();
-            document.getElementById('form-error').classList.add('hidden');
-            document.getElementById('voting-success-container').classList.add('hidden');
-            document.getElementById('voting-form-container').classList.remove('hidden');
+            const form = document.getElementById('vote-form');
+            form?.reset();
+            const adultEl = document.getElementById('pax-adult');
+            const childEl = document.getElementById('pax-child');
+            const infantEl = document.getElementById('pax-infant');
+            if (adultEl) adultEl.value = '1';
+            if (childEl) childEl.value = '0';
+            if (infantEl) infantEl.value = '0';
+            window.updateTotalPaxDisplay();
+
+            document.getElementById('form-error')?.classList.add('hidden');
+            document.getElementById('voting-success-container')?.classList.add('hidden');
+            document.getElementById('voting-form-container')?.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         };
 
         // =========================================================
-        // UI NAVIGATION & TOASTS
-        // =========================================================
-        window.switchTab = function(tab) {
-            const votingView = document.getElementById('view-voting');
-            const dashboardView = document.getElementById('view-dashboard');
-
-            if (tab === 'dashboard' && !isAdminUnlocked) {
-                openPinModal();
-                return;
-            }
-
-            if (tab === 'voting') {
-                votingView.classList.remove('hidden');
-                dashboardView.classList.add('hidden');
-            } else {
-                votingView.classList.add('hidden');
-                dashboardView.classList.remove('hidden');
-                renderDashboard();
-            }
-        };
-
-        let toastTimer = null;
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            if (!toast) return;
-            toast.textContent = message;
-            toast.classList.remove('hidden');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                toast.classList.add('hidden');
-            }, 3000);
-        }
-
-        // =========================================================
-        // DASHBOARD RENDERING (KPIs, CHARTS, BREAKDOWN & VOTERS)
+        // BOSS RESULTS DASHBOARD RENDERING
         // =========================================================
         window.renderDashboard = function() {
-            const totalVotes = votes.length;
             const emptyState = document.getElementById('dashboard-empty-state');
             const content = document.getElementById('dashboard-content');
+            if (!emptyState || !content) return;
 
-            if (totalVotes === 0) {
+            if (!votes.length) {
                 emptyState.classList.remove('hidden');
                 content.classList.add('hidden');
                 return;
@@ -1195,264 +1265,257 @@
             emptyState.classList.add('hidden');
             content.classList.remove('hidden');
 
-            // Tally destinations
-            const destCounts = {};
-            DESTINATIONS.forEach((d) => { destCounts[d.key] = 0; });
+            const totalVotes = votes.length;
+
+            // Tally destinations, dates, pax, and cross-tab matrix
+            const destCounts = Object.fromEntries(DESTINATIONS.map((d) => [d.key, 0]));
+            const dateCounts = Object.fromEntries(TRAVEL_DATES.map((t) => [t.key, 0]));
+            const matrix = {};
+            DESTINATIONS.forEach((d) => {
+                matrix[d.key] = Object.fromEntries(TRAVEL_DATES.map((t) => [t.key, 0]));
+            });
+
+            let totalAdults = 0;
+            let totalChildren = 0;
+            let totalInfants = 0;
+            let totalPax = 0;
+
             votes.forEach((v) => {
                 if (destCounts[v.destination] !== undefined) {
                     destCounts[v.destination] += 1;
                 }
-            });
-
-            // Tally dates
-            const dateCounts = {};
-            TRAVEL_DATES.forEach((t) => { dateCounts[t.key] = 0; });
-            votes.forEach((v) => {
                 if (dateCounts[v.travelDate] !== undefined) {
                     dateCounts[v.travelDate] += 1;
                 }
-            });
-
-            // Calculate total pax across Adult, Child, and Infant
-            let totalAdult = 0;
-            let totalChild = 0;
-            let totalInfant = 0;
-            votes.forEach((v) => {
-                const breakdown = getPaxBreakdown(v);
-                totalAdult += breakdown.adult;
-                totalChild += breakdown.child;
-                totalInfant += breakdown.infant;
-            });
-            const totalPax = totalAdult + totalChild + totalInfant;
-
-            // Leading destination
-            let topDest = DESTINATIONS[0];
-            DESTINATIONS.forEach((d) => {
-                if (destCounts[d.key] > destCounts[topDest.key]) {
-                    topDest = d;
+                if (matrix[v.destination] && matrix[v.destination][v.travelDate] !== undefined) {
+                    matrix[v.destination][v.travelDate] += 1;
                 }
+                const p = getVotePaxBreakdown(v);
+                totalAdults += p.adults;
+                totalChildren += p.children;
+                totalInfants += p.infants;
+                totalPax += p.total;
             });
-            const topDestCount = destCounts[topDest.key];
-            const topDestPct = totalVotes > 0 ? Math.round((topDestCount / totalVotes) * 100) : 0;
 
-            // Leading date
-            let topDate = TRAVEL_DATES[0];
-            TRAVEL_DATES.forEach((t) => {
-                if (dateCounts[t.key] > dateCounts[topDate.key]) {
-                    topDate = t;
-                }
-            });
-            const topDateCount = dateCounts[topDate.key];
-            const topDatePct = totalVotes > 0 ? Math.round((topDateCount / totalVotes) * 100) : 0;
+            // Determine leading destination
+            const sortedDests = [...DESTINATIONS].sort((a, b) => destCounts[b.key] - destCounts[a.key]);
+            const topDestCount = destCounts[sortedDests[0].key];
+            const tiedDests = sortedDests.filter((d) => destCounts[d.key] === topDestCount);
+            const leadingDestLabel = tiedDests.length > 1
+                ? `Tie: ${tiedDests.map((d) => d.flag + ' ' + d.short.split(' ')[0]).join(' / ')}`
+                : `${sortedDests[0].flag} ${sortedDests[0].short}`;
+            const leadingDestPct = Math.round((topDestCount / totalVotes) * 100);
+
+            // Determine leading travel date
+            const sortedDates = [...TRAVEL_DATES].sort((a, b) => dateCounts[b.key] - dateCounts[a.key]);
+            const topDateCount = dateCounts[sortedDates[0].key];
+            const tiedDates = sortedDates.filter((t) => dateCounts[t.key] === topDateCount);
+            const leadingDateLabel = tiedDates.length > 1
+                ? `Tie (${tiedDates.length} dates)`
+                : sortedDates[0].short;
+            const leadingDatePct = Math.round((topDateCount / totalVotes) * 100);
 
             // Update KPI Cards
-            document.getElementById('kpi-total-votes').textContent = totalVotes;
-            document.getElementById('kpi-leading-dest').textContent = `${topDest.flag} ${topDest.short}`;
-            document.getElementById('kpi-leading-dest-sub').textContent = `${topDestCount} vote${topDestCount === 1 ? '' : 's'} (${topDestPct}%)`;
-            document.getElementById('kpi-leading-date').textContent = topDate.short;
-            document.getElementById('kpi-leading-date-sub').textContent = `${topDateCount} vote${topDateCount === 1 ? '' : 's'} (${topDatePct}%)`;
-            document.getElementById('kpi-total-pax').textContent = totalPax;
-            document.getElementById('kpi-total-pax-sub').textContent = `${totalAdult} Adult • ${totalChild} Child • ${totalInfant} Infant`;
+            document.getElementById('kpi-total-votes').textContent = String(totalVotes);
+            document.getElementById('kpi-leading-dest').textContent = leadingDestLabel;
+            document.getElementById('kpi-leading-dest-sub').textContent = `${topDestCount} vote${topDestCount === 1 ? '' : 's'} (${leadingDestPct}%)`;
+            document.getElementById('kpi-leading-date').textContent = leadingDateLabel;
+            document.getElementById('kpi-leading-date-sub').textContent = `${topDateCount} vote${topDateCount === 1 ? '' : 's'} (${leadingDatePct}%)`;
+            document.getElementById('kpi-total-pax').textContent = String(totalPax);
+            document.getElementById('kpi-total-pax-sub').textContent = `${totalAdults} Adult • ${totalChildren} Child • ${totalInfants} Infant`;
 
-            renderPieChart(destCounts, totalVotes);
-            renderBarChart(dateCounts);
-            renderMatrixTable(destCounts);
+            // Render Charts & Tables
+            renderCharts(destCounts, dateCounts, totalVotes);
+            renderMatrixTable(matrix, destCounts, dateCounts, totalVotes);
             renderSubmissionsTable();
         };
 
-        function renderPieChart(destCounts, totalVotes) {
-            const canvas = document.getElementById('destinationPieChart');
-            if (!canvas) return;
+        function renderCharts(destCounts, dateCounts, totalVotes) {
+            // 1. Destination Pie Chart
+            const pieCanvas = document.getElementById('destinationPieChart');
+            if (pieCanvas && typeof Chart !== 'undefined') {
+                const pieData = DESTINATIONS.map((d) => destCounts[d.key]);
+                const pieLabels = DESTINATIONS.map((d) => `${d.flag} ${d.short}`);
+                const pieColors = DESTINATIONS.map((d) => d.color);
 
-            if (pieChartInstance) {
-                pieChartInstance.destroy();
-            }
+                if (pieChartInstance) {
+                    pieChartInstance.destroy();
+                }
 
-            const labels = DESTINATIONS.map((d) => d.short);
-            const data = DESTINATIONS.map((d) => destCounts[d.key]);
-            const colors = DESTINATIONS.map((d) => d.color);
-
-            pieChartInstance = new Chart(canvas, {
-                type: 'pie',
-                data: {
-                    labels,
-                    datasets: [{
-                        data,
-                        backgroundColor: colors,
-                        borderColor: '#FFFDF8',
-                        borderWidth: 3,
-                        hoverOffset: 8
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                font: { family: 'Poppins', size: 11, weight: '600' },
-                                color: '#191717',
-                                padding: 14
-                            }
-                        },
-                        tooltip: {
-                            callbacks: {
-                                label: (ctx) => {
-                                    const val = ctx.parsed || 0;
-                                    const pct = totalVotes > 0 ? ((val / totalVotes) * 100).toFixed(1) : '0.0';
-                                    return ` ${ctx.label}: ${val} vote${val === 1 ? '' : 's'} (${pct}%)`;
+                pieChartInstance = new Chart(pieCanvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: pieLabels,
+                        datasets: [{
+                            data: pieData,
+                            backgroundColor: pieColors,
+                            borderColor: '#FFFDF8',
+                            borderWidth: 3,
+                            hoverOffset: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '52%',
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => {
+                                        const val = ctx.raw || 0;
+                                        const pct = totalVotes ? Math.round((val / totalVotes) * 100) : 0;
+                                        return ` ${ctx.label}: ${val} vote${val === 1 ? '' : 's'} (${pct}%)`;
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            });
-
-            // Update summary pills below pie chart
-            const pillsContainer = document.getElementById('pie-summary-pills');
-            pillsContainer.innerHTML = DESTINATIONS.map((d) => {
-                const count = destCounts[d.key];
-                const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
-                return `
-                    <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-stone-100/80 border border-stone-200/80">
-                        <span class="font-semibold text-stone-700 truncate">
-                            <span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5" style="background:${d.color}"></span>
-                            ${d.flag} ${d.short}
-                        </span>
-                        <span class="font-extrabold text-[#191717] ml-2 shrink-0">${count} (${pct}%)</span>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function renderBarChart(dateCounts) {
-            const canvas = document.getElementById('dateBarChart');
-            if (!canvas) return;
-
-            if (barChartInstance) {
-                barChartInstance.destroy();
+                });
             }
 
-            const labels = TRAVEL_DATES.map((t) => t.short);
-            const data = TRAVEL_DATES.map((t) => dateCounts[t.key]);
+            // Custom Legend Pills under Pie Chart
+            const pillsContainer = document.getElementById('pie-summary-pills');
+            if (pillsContainer) {
+                pillsContainer.innerHTML = DESTINATIONS.map((d) => {
+                    const count = destCounts[d.key];
+                    const pct = totalVotes ? Math.round((count / totalVotes) * 100) : 0;
+                    return `
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-100/80 border border-stone-200/80">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${d.color}"></span>
+                                <span class="font-bold text-[#191717] truncate">${d.flag} ${escapeHtml(d.short)}</span>
+                            </div>
+                            <span class="font-extrabold text-stone-700 shrink-0">${count} (${pct}%)</span>
+                        </div>
+                    `;
+                }).join('');
+            }
 
-            barChartInstance = new Chart(canvas, {
-                type: 'bar',
-                data: {
-                    labels,
-                    datasets: [{
-                        label: 'Votes',
-                        data,
-                        backgroundColor: ['#DD433E', '#B03030', '#502020'],
-                        borderRadius: 10,
-                        barThickness: 44
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                stepSize: 1,
-                                precision: 0,
-                                font: { family: 'Poppins', size: 11 },
-                                color: '#57534E'
-                            },
-                            grid: { color: 'rgba(0,0,0,0.06)' }
-                        },
-                        x: {
-                            ticks: {
-                                font: { family: 'Poppins', size: 11, weight: '600' },
-                                color: '#191717'
-                            },
-                            grid: { display: false }
-                        }
+            // 2. Travel Dates Bar Chart
+            const barCanvas = document.getElementById('dateBarChart');
+            if (barCanvas && typeof Chart !== 'undefined') {
+                const barData = TRAVEL_DATES.map((t) => dateCounts[t.key]);
+                const barLabels = TRAVEL_DATES.map((t) => t.short);
+
+                if (barChartInstance) {
+                    barChartInstance.destroy();
+                }
+
+                barChartInstance = new Chart(barCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: barLabels,
+                        datasets: [{
+                            label: 'Votes',
+                            data: barData,
+                            backgroundColor: ['#DD433E', '#B03030', '#502020'],
+                            borderRadius: 10,
+                            maxBarThickness: 56
+                        }]
                     },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: (ctx) => ` ${ctx.parsed.y} vote${ctx.parsed.y === 1 ? '' : 's'}`
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => {
+                                        const val = ctx.raw || 0;
+                                        const pct = totalVotes ? Math.round((val / totalVotes) * 100) : 0;
+                                        return ` ${val} vote${val === 1 ? '' : 's'} (${pct}%)`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    precision: 0,
+                                    color: '#57534E',
+                                    font: { family: 'Poppins', size: 11, weight: '600' }
+                                },
+                                grid: { color: 'rgba(0,0,0,0.06)' }
+                            },
+                            x: {
+                                ticks: {
+                                    color: '#191717',
+                                    font: { family: 'Poppins', size: 11, weight: '700' }
+                                },
+                                grid: { display: false }
                             }
                         }
                     }
-                }
-            });
+                });
+            }
         }
 
-        function renderMatrixTable(destCounts) {
+        function renderMatrixTable(matrix, destCounts, dateCounts, totalVotes) {
             const tbody = document.getElementById('matrix-table-body');
             if (!tbody) return;
 
-            const colTotals = [0, 0, 0];
-
             const rowsHtml = DESTINATIONS.map((d) => {
-                const countsByDate = TRAVEL_DATES.map((t, idx) => {
-                    const count = votes.filter((v) => v.destination === d.key && v.travelDate === t.key).length;
-                    colTotals[idx] += count;
-                    return count;
-                });
                 const rowTotal = destCounts[d.key];
+                const pct = totalVotes ? Math.round((rowTotal / totalVotes) * 100) : 0;
+                const cells = TRAVEL_DATES.map((t) => {
+                    const c = matrix[d.key][t.key];
+                    return `<td class="py-3 px-3 text-center ${c > 0 ? 'font-bold text-[#191717]' : 'text-stone-300'}">${c}</td>`;
+                }).join('');
 
                 return `
-                    <tr class="hover:bg-stone-50/80 transition">
-                        <td class="py-3 px-3 font-bold text-[#191717]">${d.flag} ${d.key}</td>
-                        ${countsByDate.map((c) => `
-                            <td class="py-3 px-3 text-center">
-                                <span class="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full text-xs font-bold ${c > 0 ? 'bg-[#DD433E]/15 text-[#DD433E]' : 'bg-stone-100 text-stone-400'}">
-                                    ${c}
-                                </span>
-                            </td>
-                        `).join('')}
-                        <td class="py-3 px-3 text-right font-extrabold text-[#191717]">${rowTotal}</td>
+                    <tr class="hover:bg-stone-50 transition">
+                        <td class="py-3 px-3 font-bold text-[#191717]">
+                            <span class="mr-1.5">${d.flag}</span>${escapeHtml(d.key)}
+                        </td>
+                        ${cells}
+                        <td class="py-3 px-3 text-right font-extrabold text-[#DD433E]">${rowTotal} <span class="text-xs font-medium text-stone-400">(${pct}%)</span></td>
                     </tr>
                 `;
             }).join('');
 
-            const totalRowHtml = `
-                <tr class="bg-stone-100/90 font-extrabold text-[#191717]">
-                    <td class="py-3 px-3 uppercase text-xs tracking-wider">Total Ballots</td>
-                    ${colTotals.map((c) => `<td class="py-3 px-3 text-center">${c}</td>`).join('')}
-                    <td class="py-3 px-3 text-right text-[#DD433E]">${votes.length}</td>
+            const footerCells = TRAVEL_DATES.map((t) =>
+                `<td class="py-3 px-3 text-center font-extrabold text-[#191717]">${dateCounts[t.key]}</td>`
+            ).join('');
+
+            tbody.innerHTML = rowsHtml + `
+                <tr class="bg-stone-100/80 border-t-2 border-stone-300">
+                    <td class="py-3 px-3 font-extrabold text-[#191717] uppercase text-xs tracking-wider">Total</td>
+                    ${footerCells}
+                    <td class="py-3 px-3 text-right font-black text-[#191717]">${totalVotes}</td>
                 </tr>
             `;
-
-            tbody.innerHTML = rowsHtml + totalRowHtml;
         }
 
         function renderSubmissionsTable() {
             const tbody = document.getElementById('submissions-table-body');
             if (!tbody) return;
+            const isAnon = document.getElementById('anonymous-toggle')?.checked;
 
-            const isAnonymous = document.getElementById('anonymous-toggle')?.checked || false;
-
-            tbody.innerHTML = votes.map((v, index) => {
-                const displayName = isAnonymous ? `Sigmarian #${votes.length - index}` : escapeHtml(v.name);
-                const breakdown = getPaxBreakdown(v);
-                const paxDetail = formatPaxParts(breakdown);
-                const dateObj = v.createdAt ? new Date(v.createdAt) : null;
-                const formattedTime = dateObj
-                    ? dateObj.toLocaleString('en-MY', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
-                    : '—';
+            tbody.innerHTML = votes.map((v, idx) => {
+                const displayName = isAnon ? `Participant #${votes.length - idx}` : escapeHtml(v.name || 'Unnamed');
+                const p = getVotePaxBreakdown(v);
+                const splitParts = [];
+                if (p.adults > 0) splitParts.push(`${p.adults}A`);
+                if (p.children > 0) splitParts.push(`${p.children}C`);
+                if (p.infants > 0) splitParts.push(`${p.infants}I`);
 
                 return `
-                    <tr class="hover:bg-stone-50/80 transition">
-                        <td class="py-3 px-3 font-bold text-[#191717]">${displayName}</td>
-                        <td class="py-3 px-3 text-stone-600">${escapeHtml(v.department || 'General')}</td>
-                        <td class="py-3 px-3 text-center">
-                            <span class="font-extrabold text-[#191717] block">${breakdown.total}</span>
-                            <span class="text-[10px] font-medium text-stone-500 whitespace-nowrap">${escapeHtml(paxDetail)}</span>
+                    <tr class="hover:bg-stone-50 transition">
+                        <td class="py-3 px-3 font-bold text-[#191717] whitespace-nowrap">${displayName}</td>
+                        <td class="py-3 px-3 text-stone-600 whitespace-nowrap">${escapeHtml(v.dept || '—')}</td>
+                        <td class="py-3 px-3 text-center whitespace-nowrap">
+                            <span class="font-extrabold text-[#191717]">${p.total}</span>
+                            <span class="block text-[10px] text-stone-400 font-medium">${escapeHtml(splitParts.join(' · '))}</span>
                         </td>
-                        <td class="py-3 px-3 font-semibold text-[#B03030]">${escapeHtml(v.destination)}</td>
-                        <td class="py-3 px-3 text-stone-700">${escapeHtml(v.travelDate)}</td>
-                        <td class="py-3 px-3 text-stone-500 max-w-[180px] truncate" title="${escapeHtml(v.remark)}">${escapeHtml(v.remark || '—')}</td>
-                        <td class="py-3 px-3 text-xs text-stone-400 whitespace-nowrap">${formattedTime}</td>
+                        <td class="py-3 px-3 font-semibold text-[#B03030] whitespace-nowrap">${escapeHtml(v.destination || '—')}</td>
+                        <td class="py-3 px-3 text-stone-700 whitespace-nowrap">${escapeHtml(v.travelDate || '—')}</td>
+                        <td class="py-3 px-3 text-stone-500 max-w-[200px] truncate" title="${escapeHtml(v.remark || '')}">${escapeHtml(v.remark || '—')}</td>
+                        <td class="py-3 px-3 text-stone-400 text-xs whitespace-nowrap">${escapeHtml(formatTimestamp(v.createdAt))}</td>
                         <td class="no-print py-3 px-3 text-center">
-                            <button type="button" onclick="openConfirmModal('deleteOne', '${escapeHtml(v.id)}')"
-                                class="px-2.5 py-1 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition">
+                            <button type="button" onclick="requestDeleteVote('${escapeHtml(v.id)}')"
+                                class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold transition">
                                 Delete
                             </button>
                         </td>
@@ -1462,108 +1525,112 @@
         }
 
         // =========================================================
-        // ORGANIZER DATA ACTIONS (CSV, SAMPLE DATA, CONFIRM MODAL)
+        // ORGANIZER TOOLS (CSV EXPORT, SAMPLE DATA, CONFIRM MODAL)
         // =========================================================
         window.exportCSV = function() {
             if (!votes.length) {
                 showToast('No votes available to export.');
                 return;
             }
-            const headers = ['Name', 'Department', 'Total Pax', 'Adult', 'Child', 'Infant', 'Destination', 'Preferred Date', 'Remark', 'Submitted At'];
-            const rows = votes.map((v) => {
-                const b = getPaxBreakdown(v);
+            const isAnon = document.getElementById('anonymous-toggle')?.checked;
+            const headers = ['Name', 'Department', 'Total Pax', 'Adult', 'Child', 'Infant', 'Destination', 'Preferred Date', 'Remark', 'Timestamp'];
+
+            const csvEscape = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+            const rows = votes.map((v, idx) => {
+                const p = getVotePaxBreakdown(v);
+                const name = isAnon ? `Participant #${votes.length - idx}` : (v.name || '');
                 return [
-                    v.name,
-                    v.department || 'General',
-                    b.total,
-                    b.adult,
-                    b.child,
-                    b.infant,
-                    v.destination,
-                    v.travelDate,
+                    name,
+                    v.dept || '',
+                    p.total,
+                    p.adults,
+                    p.children,
+                    p.infants,
+                    v.destination || '',
+                    v.travelDate || '',
                     v.remark || '',
-                    v.createdAt ? new Date(v.createdAt).toISOString() : ''
-                ];
+                    formatTimestamp(v.createdAt)
+                ].map(csvEscape).join(',');
             });
 
-            const csvContent = [headers, ...rows]
-                .map((row) => row.map((cell) => `"${String(cell || '').replace(/"/g, '""')}"`).join(','))
-                .join('\n');
-
+            const csvContent = [headers.map(csvEscape).join(','), ...rows].join('\r\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.setAttribute('download', 'SIGMA_Family_Trip_2027_Votes.csv');
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'sigma_family_trip_2027_votes.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
             URL.revokeObjectURL(url);
             showToast('CSV exported successfully!');
         };
 
         window.loadSampleData = async function() {
+            const now = Date.now();
             const samples = [
-                { name: 'Aiman Hakimi', department: 'Engineering', adult: 2, child: 1, infant: 0, pax: 3, destination: 'Vietnam — Sa Pa', travelDate: '16 September 2027 – 19 September 2027', remark: 'Cool weather and scenic terraces!' },
-                { name: 'Nurul Aina', department: 'Finance', adult: 2, child: 2, infant: 0, pax: 4, destination: 'South Korea — Seoul', travelDate: '28 October 2027 – 31 October 2027', remark: 'Autumn foliage in Seoul' },
-                { name: 'Darren Tan', department: 'Product', adult: 2, child: 0, infant: 0, pax: 2, destination: 'China — Chengdu', travelDate: '28 October 2027 – 31 October 2027', remark: 'Want to visit the Panda Base' },
-                { name: 'Priya Nair', department: 'HR & Admin', adult: 2, child: 1, infant: 1, pax: 4, destination: 'India — Kashmir', travelDate: '5 June 2027 – 8 June 2027', remark: 'Dal Lake houseboat experience' },
-                { name: 'Hafiz Zulkifli', department: 'Operations', adult: 2, child: 1, infant: 0, pax: 3, destination: 'Vietnam — Sa Pa', travelDate: '16 September 2027 – 19 September 2027', remark: 'Fansipan cable car looks amazing' },
-                { name: 'Michelle Lim', department: 'Design', adult: 2, child: 0, infant: 0, pax: 2, destination: 'South Korea — Seoul', travelDate: '28 October 2027 – 31 October 2027', remark: 'Shopping & Hanok village' },
-                { name: 'Farah Nadia', department: 'Marketing', adult: 2, child: 0, infant: 1, pax: 3, destination: 'Vietnam — Sa Pa', travelDate: '5 June 2027 – 8 June 2027', remark: 'Family-friendly itinerary' },
-                { name: 'Kevin Wong', department: 'Sales', adult: 2, child: 0, infant: 0, pax: 2, destination: 'China — Chengdu', travelDate: '16 September 2027 – 19 September 2027', remark: 'Great food & culture' }
+                { name: 'Aiman Hakimi', dept: 'Engineering', adults: 2, children: 1, infants: 0, pax: 3, destination: 'South Korea — Seoul', travelDate: '28 October 2027 – 31 October 2027', remark: 'Autumn foliage looks amazing!', createdAt: now - 3600000 * 6 },
+                { name: 'Nurul Izzah', dept: 'HR & Admin', adults: 2, children: 2, infants: 1, pax: 5, destination: 'Vietnam — Sa Pa', travelDate: '16 September 2027 – 19 September 2027', remark: 'Kid-friendly itinerary preferred', createdAt: now - 3600000 * 5 },
+                { name: 'Jason Tan', dept: 'Sales', adults: 2, children: 0, infants: 0, pax: 2, destination: 'China — Chengdu', travelDate: '28 October 2027 – 31 October 2027', remark: 'Want to see the pandas!', createdAt: now - 3600000 * 4 },
+                { name: 'Priya Nair', dept: 'Finance', adults: 3, children: 1, infants: 0, pax: 4, destination: 'India — Kashmir', travelDate: '5 June 2027 – 8 June 2027', remark: 'Great June mountain weather', createdAt: now - 3600000 * 3 },
+                { name: 'Hafizuddin', dept: 'Operations', adults: 2, children: 1, infants: 0, pax: 3, destination: 'South Korea — Seoul', travelDate: '16 September 2027 – 19 September 2027', remark: 'Halal food options please', createdAt: now - 3600000 * 2 },
+                { name: 'Mei Ling', dept: 'Marketing', adults: 1, children: 0, infants: 0, pax: 1, destination: 'Vietnam — Sa Pa', travelDate: '16 September 2027 – 19 September 2027', remark: 'Golden rice terrace season!', createdAt: now - 3600000 * 1 }
             ];
 
-            for (let i = 0; i < samples.length; i++) {
-                await addVoteRecord({
-                    ...samples[i],
-                    createdAt: Date.now() - (samples.length - i) * 60000
-                });
+            for (const s of samples) {
+                await addVoteRecord(s);
             }
-            showToast('8 sample ballots loaded!');
+            showToast('6 sample votes loaded!');
         };
 
-        window.openConfirmModal = function(action, targetId = null) {
-            pendingModalAction = { action, targetId };
-            const titleEl = document.getElementById('modal-title');
-            const msgEl = document.getElementById('modal-message');
+        window.requestDeleteVote = function(id) {
+            window.openConfirmModal('deleteOne', id);
+        };
+
+        window.openConfirmModal = function(action, payload = null) {
+            const modal = document.getElementById('confirm-modal');
+            const title = document.getElementById('modal-title');
+            const msg = document.getElementById('modal-message');
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            if (!modal || !title || !msg || !confirmBtn) return;
+
+            pendingModalAction = { action, payload };
 
             if (action === 'clearAll') {
-                titleEl.textContent = 'Clear All Votes?';
-                msgEl.textContent = 'This will permanently remove all recorded ballots so you can start fresh. This cannot be undone.';
-            } else {
-                titleEl.textContent = 'Delete Ballot?';
-                msgEl.textContent = 'Are you sure you want to remove this individual submission?';
+                title.textContent = 'Clear All Votes?';
+                msg.textContent = 'This will permanently delete every recorded ballot from the election tally. This action cannot be undone.';
+                confirmBtn.textContent = 'Yes, Clear All';
+            } else if (action === 'deleteOne') {
+                title.textContent = 'Delete This Ballot?';
+                msg.textContent = 'Are you sure you want to remove this participant vote from the results?';
+                confirmBtn.textContent = 'Delete Ballot';
             }
 
-            document.getElementById('confirm-modal').classList.remove('hidden');
+            modal.classList.remove('hidden');
         };
 
         window.closeConfirmModal = function() {
             pendingModalAction = null;
-            document.getElementById('confirm-modal').classList.add('hidden');
+            document.getElementById('confirm-modal')?.classList.add('hidden');
         };
 
-        document.getElementById('modal-confirm-btn').addEventListener('click', async () => {
+        document.getElementById('modal-confirm-btn')?.addEventListener('click', async () => {
             if (!pendingModalAction) return;
-            const { action, targetId } = pendingModalAction;
-            closeConfirmModal();
+            const { action, payload } = pendingModalAction;
+            window.closeConfirmModal();
 
-            try {
-                if (action === 'clearAll') {
-                    await clearAllVoteRecords();
-                    showToast('All votes cleared.');
-                } else if (action === 'deleteOne' && targetId) {
-                    await deleteVoteRecord(targetId);
-                    showToast('Ballot deleted.');
-                }
-            } catch (err) {
-                console.error('Action failed:', err);
-                showToast('Unable to complete action.');
+            if (action === 'clearAll') {
+                await clearAllVotes();
+            } else if (action === 'deleteOne') {
+                await deleteVoteRecord(payload);
             }
         });
 
-        // Start App
+        // =========================================================
+        // START APP
+        // =========================================================
+        window.updateTotalPaxDisplay();
         checkInitialAccessMode();
         initStorage();
     </script>
